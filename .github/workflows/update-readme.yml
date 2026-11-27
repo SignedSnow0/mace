@@ -1,8 +1,10 @@
 name: Convert Notebook to README
+
 on:
   push:
     paths:
       - "Mace.ipynb"
+  workflow_dispatch:
 
 permissions:
   contents: write
