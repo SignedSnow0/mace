@@ -42,30 +42,38 @@ In our example, each photograph is one **item** to be annotated. We have $I$ ite
 ### The true class of an item
 
 The true class of item $i$ is the hidden variable $T_i$. Some classes may occur more often than others. Their probabilities form the vector $\boldsymbol\pi=(\pi_0,\ldots,\pi_{K-1})$, with $\sum_t\pi_t=1$. The first step of our generative process is
-$$T_i\sim\operatorname{Categorical}(\boldsymbol\pi).$$
+
+$$
+T_i\sim\mathrm{Categorical}(\boldsymbol\pi).
+$$
+
 For example, $\boldsymbol\pi=(0.5,0.3,0.2)$ describes a collection containing, on average, 50% animal photographs, 30% vehicle photographs, and 20% other photographs.
 
 ### How an annotator answers
 
 Annotator $j$ has a **competence** parameter $\theta_j$. For each assigned item, the annotator either makes a genuine assessment (with probability $\theta_j$) or guesses (with probability $1-\theta_j$). The hidden **assessment indicator** $H_{ij}$ records this choice: $H_{ij}=1$ for genuine assessment and $H_{ij}=0$ for guessing:
-$$H_{ij}\sim\operatorname{Bernoulli}(\theta_j).$$
 
+$$
+H_{ij}\sim\mathrm{Bernoulli}(\theta_j).
+$$
 
 If $H_{ij}=1$, the model assumes that the annotator answers correctly:
+
 $$
 A_{ij}=T_i.
 $$
 
 If $H_{ij}=0$, the annotator guesses independently of the true class, using their guessing distribution $\boldsymbol\xi_j=(\xi_{j0},\ldots,\xi_{j,K-1})$:
+
 $$
-A_{ij}\sim\operatorname{Categorical}(\boldsymbol\xi_j).
+A_{ij}\sim\mathrm{Categorical}(\boldsymbol\xi_j).
 $$
+
 In MACE, a more reliable annotator has a higher competence $\theta_j$ and therefore makes genuine assessments more often.
 
 An annotator with $\boldsymbol\xi_j=(0.8,0.1,0.1)$ mostly answers “animal” when guessing. A guess can still be correct: $H_{ij}$ records whether the answer was a genuine assessment, not whether it matches the truth.
 
 All annotators assigned to item $i$ share its true class $T_i$. The parameters $\boldsymbol\pi$ are shared across items, while $\theta_j$ and $\boldsymbol\xi_j$ are shared across annotations from annotator $j$. The annotations $A_{ij}$ are observed; the true classes $T_i$ and assessment indicators $H_{ij}$ are hidden. In the real task, the parameters $\boldsymbol\pi$, $\theta_j$, and $\boldsymbol\xi_j$ are unknown as well.
-
 
 ### How this model simplifies real annotation
 
@@ -78,23 +86,35 @@ We model the answers from the assigned annotators, without modeling how those as
 ## 2. Probabilistic description of the model
 
 The true class has distribution
-$$p(T_i)=\operatorname{Categorical}(T_i;\boldsymbol\pi)=\pi_{T_i}.\tag{1}$$
+
+$$
+p(T_i)=\mathrm{Categorical}(T_i;\boldsymbol\pi)=\pi_{T_i}.\tag{1}
+$$
+
 The assessment indicator has a Bernoulli distribution:
-$$p(H_{ij})
-=\operatorname{Bernoulli}(H_{ij};\theta_j)
-=\theta_j^{H_{ij}}(1-\theta_j)^{1-H_{ij}}.\tag{2}$$
+
+$$
+p(H_{ij})
+=\mathrm{Bernoulli}(H_{ij};\theta_j)
+=\theta_j^{H_{ij}}(1-\theta_j)^{1-H_{ij}}.\tag{2}
+$$
+
 For a guess, the annotation follows the annotator's guessing distribution:
+
 $$
 p(A_{ij}\mid T_i,H_{ij}=0)
-=\operatorname{Categorical}(A_{ij};\boldsymbol\xi_j)
+=\mathrm{Categorical}(A_{ij};\boldsymbol\xi_j)
 =\xi_{j,A_{ij}}.\tag{3}
 $$
 
 For a genuine assessment, the annotation equals the true class:
+
 $$
 p(A_{ij}\mid T_i,H_{ij}=1)=\delta_{A_{ij},T_i},\tag{4}
 $$
+
 where $\delta_{a,t}$ is the **Kronecker delta**,
+
 $$
 \delta_{a,t}=
 \begin{cases}
@@ -102,6 +122,7 @@ $$
 0,&a\ne t.
 \end{cases}\tag{5}
 $$
+
 ### Bayesian network and joint probability
 
 The arrows in the network express these dependencies. The item plate repeats $T_i$ for each item; the annotator plate repeats $\theta_j$ and $\boldsymbol\xi_j$ for each annotator. Their overlap contains $H_{ij}$ and $A_{ij}$ for each assigned item-annotator pair. Shading denotes an observed variable; small filled dots denote fixed parameters, whose values we will estimate with EM.
@@ -109,13 +130,21 @@ The arrows in the network express these dependencies. The item plate repeats $T_
 <center><img src="mace_em_plate_v4.png" width="500"></center>
 
 Let $\Omega$ be the set of assigned item-annotator pairs, and let $A,T,H$ collect the annotations, true classes, and assessment indicators. The parameter collection is $\eta=(\boldsymbol\pi,\boldsymbol\theta,\boldsymbol\xi)$. The joint probability factorizes as
-$$p(A,T,H)=\prod_{i=1}^{I}p(T_i)
-\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}\mid T_i,H_{ij}).\tag{6}$$
+
+$$
+p(A,T,H)=\prod_{i=1}^{I}p(T_i)
+\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}\mid T_i,H_{ij}).\tag{6}
+$$
+
 Substituting (1)-(4) into (6) gives
-$$p(A,T,H)=\prod_{i=1}^{I}\pi_{T_i}
+
+$$
+p(A,T,H)=\prod_{i=1}^{I}\pi_{T_i}
 \prod_{(i,j)\in\Omega}
 \left[\theta_j\delta_{A_{ij},T_i}\right]^{H_{ij}}
-\left[(1-\theta_j)\xi_{j,A_{ij}}\right]^{1-H_{ij}}.\tag{7}$$
+\left[(1-\theta_j)\xi_{j,A_{ij}}\right]^{1-H_{ij}}.\tag{7}
+$$
+
 The indicator $H_{ij}$ selects the genuine-assessment factor or the guessing factor for each observed annotation.
 
 ### Storing annotations and summarizing the notation
@@ -144,7 +173,6 @@ The table below summarizes the notation. The last column gives the corresponding
 
 In the equations, items and annotators are indexed from 1; in the code, array indices start at 0. Class labels are numbered $0,\ldots,K-1$ in both.
 
-
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
@@ -159,7 +187,6 @@ class_colors = ['#5b8ff9', '#e6a23c', '#55a868']
 ## 3. A synthetic crowd and its annotations
 
 The following code samples the ground-truth model parameters $\boldsymbol\pi$, $\boldsymbol\theta$, and $\boldsymbol\xi$ that we will use to generate true classes and annotations. During inference, we will treat these parameters as unknown and try to estimate them from the annotations. We sample the parameters from distributions rather than fixing their values, so each run of the notebook gives us a somewhat different model.
-
 
 ```python
 J = 8
@@ -183,7 +210,6 @@ xi_true = np.vstack([
 ### Inspecting the ground-truth parameters
 
 For three classes, a probability vector can be shown as a point in a triangle, called the probability simplex. The supplied plotting functions below let us compare this representation with a bar plot. Their implementation is not a project task.
-
 
 ```python
 import matplotlib.tri as tri
@@ -209,7 +235,6 @@ def simplex_point(p, ax=None, **kwargs):
     ax.plot(xy[0],xy[1],ls='none',**kwargs)
 ```
 
-
 ```python
 plt.figure(figsize=(10, 4))
 plt.subplot(1, 2, 1, ylabel='Probability', title='True-class probabilities', ylim=(0, 1))
@@ -220,16 +245,13 @@ simplex_point(pi_true, marker='o', color='k', markersize=8)
 plt.tight_layout()
 ```
 
-
     
 ![png](README_files/README_10_0.png)
     
 
-
 Both plots show the same true-class distribution $\boldsymbol\pi$. The bar heights give its three probabilities. The point in the triangle is the weighted average of the corners, with weights $\pi_0,\pi_1,\pi_2$.
 
 Next we inspect the annotators' competence $\theta_j$ and guessing distributions $\boldsymbol\xi_j$.
-
 
 ```python
 plt.figure(figsize=(9, 3))
@@ -238,14 +260,11 @@ plt.gca().set(xlabel='Annotator', ylabel='Competence', xticks=range(J), ylim=(0,
 plt.tight_layout()
 ```
 
-
     
 ![png](README_files/README_12_0.png)
     
 
-
 The height of each bar is the probability $\theta_j$ that the annotator makes a genuine assessment. The sampled crowd contains annotators who usually assess the item and others who usually guess.
-
 
 ```python
 plt.figure(figsize=(13, 6))
@@ -256,11 +275,9 @@ for j in range(J):
 plt.tight_layout()
 ```
 
-
     
 ![png](README_files/README_14_0.png)
     
-
 
 Each cross shows the guessing distribution $\boldsymbol\xi_j$ for one annotator: the probabilities of their annotations conditional on guessing ($H_{ij}=0$).
 
@@ -269,7 +286,6 @@ Each cross shows the guessing distribution $\boldsymbol\xi_j$ for one annotator:
 We now follow the generative process in (1)-(4). Every photograph is assigned to four distinct annotators, chosen at random. We store the generated annotation matrix $A$, hidden true classes $T$, and assessment indicators $H$. Only the annotation matrix will be passed to inference; the hidden variables are retained for evaluation.
 
 We generate 600 items under the model above and initially use the first 150. Task 11 compares fits to the first 40, first 150, and all 600 items. The arrays `A_all`, `T_true_all`, and `H_true_all` store the complete simulation of `I_all` items; `A` and `T_true` select the initial subset.
-
 
 ```python
 I_all = 600
@@ -292,7 +308,6 @@ A = A_all[:150].copy()
 I = len(A)
 T_true = T_true_all[:I]
 ```
-
 
 ```python
 from matplotlib.colors import ListedColormap, BoundaryNorm
@@ -327,12 +342,9 @@ print(A[:5])
      [-1 -1 -1  0 -1  0  1  1]
      [-1 -1  1 -1 -1  1  1  2]]
 
-
-
     
 ![png](README_files/README_18_1.png)
     
-
 
 Each row is one photograph and each annotator occupies the same column in the two larger panels. The true-class strip and the assessment indicators are known only because we generated the data. Missing annotations are grey in both panels.
 
@@ -341,7 +353,6 @@ Compare the panels: every genuine assessment matches the true class, but some gu
 ### A baseline: majority voting
 
 Majority voting selects the class with the most annotations for each item, without considering who gave them. We use the first maximum, so ties select the lowest class ID.
-
 
 ```python
 def majority_vote(A, K):
@@ -358,7 +369,6 @@ print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 
     Majority-vote accuracy: 0.8733333333333333
 
-
 #### Questions to consider
 
 - What do $H_{ij}$, $\theta_j$, and $\boldsymbol\xi_j$ represent? Can a guess be correct?
@@ -373,30 +383,39 @@ We now fit MACE to the same annotations used by majority voting. We derive the E
 We seek parameters $\eta=(\boldsymbol\pi,\boldsymbol\theta,\boldsymbol\xi)$ that maximize $\ln p(A)$. EM alternates between computing the posterior of the hidden variables and updating the parameters.
 
 **E-step:** At the current parameters $\eta^{\mathrm{old}}$, compute
-$$q(T,H)=p(T,H\mid A;\eta^{\mathrm{old}}).\tag{8}$$
+
+$$
+q(T,H)=p(T,H\mid A;\eta^{\mathrm{old}}).\tag{8}
+$$
+
 **M-step:** Hold $q(T,H)$ fixed and maximize the auxiliary function
+
 $$
 \begin{aligned}
 \eta^{\mathrm{new}}
-&=\operatorname*{arg\,max}_{\eta}Q(q(T,H),\eta)\\
-&=\operatorname*{arg\,max}_{\eta}\mathbb E_{q(T,H)}[\ln p(A,T,H)]\\
-&=\operatorname*{arg\,max}_{\eta}
+&=\mathop{\mathrm{arg\,max}}\limits_{\eta}Q(q(T,H),\eta)\\
+&=\mathop{\mathrm{arg\,max}}\limits_{\eta}\mathbb E_{q(T,H)}[\ln p(A,T,H)]\\
+&=\mathop{\mathrm{arg\,max}}\limits_{\eta}
 \sum_T\sum_H q(T,H)\ln p(A,T,H).
 \end{aligned}\tag{9}
 $$
+
 The sums run over all possible assignments of the true labels $T$ and assessment indicators $H$.
 
 ### 4.2 The E-step posterior
 
 The joint factorization (6) gives the following factorization of the
 E-step posterior:
+
 $$
 q(T,H)=\prod_i\left[
 q(T_i)\prod_{j\in\mathcal J_i}q(H_{ij}\mid T_i)
 \right],
 \tag{10}
 $$
+
 where
+
 $$
 \begin{aligned}
 q(T_i)&=p(T_i\mid A;\eta^{\mathrm{old}}),\\
@@ -410,17 +429,24 @@ Task 1 asks you to derive them.
 #### Posterior distribution of the true class
 
 The posterior probability of class $t$ is
-$$p(T_i=t\mid\boldsymbol A_i)=
+
+$$
+p(T_i=t\mid\boldsymbol A_i)=
 \frac{\pi_t\prod_{j\in\mathcal J_i}[\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}]}
-{\sum_{t'=0}^{K-1}\pi_{t'}\prod_{j\in\mathcal J_i}[\theta_j\delta_{A_{ij},t'}+(1-\theta_j)\xi_{j,A_{ij}}]}.\tag{11}$$
+{\sum_{t'=0}^{K-1}\pi_{t'}\prod_{j\in\mathcal J_i}[\theta_j\delta_{A_{ij},t'}+(1-\theta_j)\xi_{j,A_{ij}}]}.\tag{11}
+$$
 
 #### Posterior probability of genuine assessment, given a true class
 
 For a candidate true class $T_i=t$, the conditional probability is
-$$p(H_{ij}=1\mid T_i=t,A_{ij})=
-\frac{\theta_j\delta_{A_{ij},t}}{\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}}.\tag{12}$$
+
+$$
+p(H_{ij}=1\mid T_i=t,A_{ij})=
+\frac{\theta_j\delta_{A_{ij},t}}{\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}}.\tag{12}
+$$
 
 The probability that the annotation was guessed is
+
 $$
 \begin{aligned}
 p(H_{ij}=0\mid T_i=t,A_{ij})
@@ -429,8 +455,8 @@ p(H_{ij}=0\mid T_i=t,A_{ij})
 {\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}}.
 \end{aligned}
 $$
-Zero denominators are discussed in the implementation section.
 
+Zero denominators are discussed in the implementation section.
 
 ### Task 1 - Derive the E-step probabilities
 
@@ -440,33 +466,71 @@ expressions in terms of probabilities before substituting the model parameters.
 Write your derivations in the fields below. The final expressions are supplied
 so that implementation does not depend on completing the derivations.
 
-
 #### Your derivation - Task 1
 
 **(a) True class posterior (11)**
 
 We start with the model's factorization:
-$$p(A,T,H)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})$$
+
+$$
+p(A,T,H)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})
+$$
+
 we get $P(A,T)$ by marginalization
-$$p(A,T)=\sum_{H}\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}\sum_Hp(H_{ij})p(A_{ij}|T_i,H_{ij})$$
+
+$$
+p(A,T)=\sum_{H}\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}\sum_Hp(H_{ij})p(A_{ij}|T_i,H_{ij})
+$$
+
 now we expand the summation over the values of $H$
-$$p(A,T)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}\left[p(H_{ij}=1)p(A_{ij}|T_i,H_{ij}=1)+p(H_{ij}=0)p(A_{ij}|T_i,H_{ij}=0)\right]$$
+
+$$
+p(A,T)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}\left[p(H_{ij}=1)p(A_{ij}|T_i,H_{ij}=1)+p(H_{ij}=0)p(A_{ij}|T_i,H_{ij}=0)\right]
+$$
+
 now we substitute the probabilities using (1), (3) and (4)
-$$p(A,T)=\prod_{i=1}^I\pi_{T_i}\prod_{(i,j)\in\Omega}\left[\delta_{\theta_jA_{ij},T_i}+(1-\theta_j)\xi_{j,A_{ij}}\right]$$
+
+$$
+p(A,T)=\prod_{i=1}^I\pi_{T_i}\prod_{(i,j)\in\Omega}\left[\delta_{\theta_jA_{ij},T_i}+(1-\theta_j)\xi_{j,A_{ij}}\right]
+$$
+
 now we collect $i$ in the left product (remembering to $\mathcal{J}$ to filter valid inputs)
-$$p(A,T)=\prod_{i=1}^I\pi_{T_i}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}T_i}+(1-\theta_j)\xi_{j,A_{ij}}]$$
+
+$$
+p(A,T)=\prod_{i=1}^I\pi_{T_i}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}T_i}+(1-\theta_j)\xi_{j,A_{ij}}]
+$$
+
 by Bayes' rule:
-$$p(T|A)=\frac{\prod_{i=1}^I\pi_{T_i}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}T_i}+(1-\theta_j)\xi_{j,A_{ij}}]}{\sum_{k=0}^{K}\prod_{i=1}^I\pi_{k}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}k}+(1-\theta_j)\xi_{j,A_{ij}}]}$$
+
+$$
+p(T|A)=\frac{\prod_{i=1}^I\pi_{T_i}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}T_i}+(1-\theta_j)\xi_{j,A_{ij}}]}{\sum_{k=0}^{K}\prod_{i=1}^I\pi_{k}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}k}+(1-\theta_j)\xi_{j,A_{ij}}]}
+$$
+
 lastly, by selecting a single $T_i=t$:
-$$p(T_i=t|A)=\frac{\pi_{t}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}t}+(1-\theta_j)\xi_{j,A_{ij}}]}{\sum_{k=0}^{K}\pi_{k}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}k}+(1-\theta_j)\xi_{j,A_{ij}}]}$$
+
+$$
+p(T_i=t|A)=\frac{\pi_{t}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}t}+(1-\theta_j)\xi_{j,A_{ij}}]}{\sum_{k=0}^{K}\pi_{k}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}k}+(1-\theta_j)\xi_{j,A_{ij}}]}
+$$
+
 **(b) Genuine-assessment probability (12)**
 
 We start again with the factorization:
-$$p(A,T,H)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})$$
+
+$$
+p(A,T,H)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})
+$$
+
 by Bayes' rule:
-$$p(H|T,A)=\frac{\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})}{\sum_H\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})}$$
+
+$$
+p(H|T,A)=\frac{\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})}{\sum_H\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})}
+$$
+
 by substituting the PDFs and selecting specific indices we get:
-$$p(H_{ij}=1|T_i=t,A_{ij})=\frac{\theta_j\delta_{A_{ij},t}}{\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}}$$
+
+$$
+p(H_{ij}=1|T_i=t,A_{ij})=\frac{\theta_j\delta_{A_{ij},t}}{\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}}
+$$
 
 #### Questions to consider
 
@@ -478,6 +542,7 @@ $$p(H_{ij}=1|T_i=t,A_{ij})=\frac{\theta_j\delta_{A_{ij},t}}{\theta_j\delta_{A_{i
 The M-step holds $q(T,H)$ fixed and maximizes the auxiliary function
 with respect to $\eta=(\boldsymbol\pi,\boldsymbol\theta,\boldsymbol\xi)$.
 Using the joint factorization (6),
+
 $$
 \begin{aligned}
 Q(q(T,H),\eta)
@@ -493,6 +558,7 @@ $$
 Each term inside the brackets depends on only one or two hidden variables.
 Summing over the remaining variables gives the corresponding marginal
 of $q(T,H)$, following the same principle as on [slide 25, “Factorization over components,” of the EM lecture](https://www.fit.vut.cz/study/course/BAYa/public/slides/3-EM%20algorithm.pdf):
+
 $$
 \begin{aligned}
 Q(q(T,H),\eta)
@@ -506,6 +572,7 @@ q(T_i=t,H_{ij}=h)
 $$
 
 The required marginals follow from the E-step factors (11) and (12):
+
 $$
 q(H_{ij}=h)
 =\sum_{t=0}^{K-1}q(T_i=t,H_{ij}=h)
@@ -526,6 +593,7 @@ $\ln p(A_{ij}\mid T_i=t,H_{ij}=h)$ takes the following values:
 
 Consequently, summing over configurations with positive posterior
 probability gives
+
 $$
 \begin{aligned}
 &\sum_{t=0}^{K-1}\sum_{h=0}^{1}
@@ -536,6 +604,7 @@ q(T_i=t,H_{ij}=h)\ln p(A_{ij}\mid T_i=t,H_{ij}=h)\\
 $$
 
 Substituting (16), (1), and (2) into (14) gives
+
 $$
 \begin{aligned}
 Q(q(T,H),\eta)
@@ -552,7 +621,9 @@ C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)
 \right],
 \end{aligned}\tag{17}
 $$
+
 where
+
 $$
 \begin{aligned}
 R_t&=\sum_{i=1}^{I}q(T_i=t),\\
@@ -563,6 +634,7 @@ G_{ja}&=\sum_{i\in\mathcal I_j}
 $$
 
 The definitions (18) imply
+
 $$
 \sum_aG_{ja}
 =\sum_{i\in\mathcal I_j}q(H_{ij}=0)
@@ -573,9 +645,14 @@ The counts $R_t,C_j,G_{ja}$ remain fixed during the M-step.
 #### Parameter updates
 
 Maximizing (17) subject to
-$$\sum_t\pi_t=1,\qquad\sum_a\xi_{ja}=1\text{ for each }j,\qquad
-\pi_t,\xi_{ja}\geq0,\quad0\leq\theta_j\leq1\tag{20}$$
+
+$$
+\sum_t\pi_t=1,\qquad\sum_a\xi_{ja}=1\text{ for each }j,\qquad
+\pi_t,\xi_{ja}\geq0,\quad0\leq\theta_j\leq1\tag{20}
+$$
+
 gives the following updates. Task 2 asks you to derive them.
+
 $$
 \boxed{
 \pi_t^{\mathrm{new}}=\frac{R_t}{I},
@@ -594,38 +671,75 @@ Starting from the auxiliary function (17), derive all three updates in (21)
 subject to the constraints (20). Hold the quantities in (18) fixed during
 this maximization. Write your derivations in the fields below.
 
-
 #### Your derivation - Task 2
 
 **(a) $\boldsymbol\pi$**
 
 We start by adding the constraint to $Q$ to create the lagrangian
-$$\mathcal{L}(\eta,\lambda)=\sum_tR_t\ln\pi_t+\sum_j\left[C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)+\sum_aG_{ja}\ln\xi_{ja}\right]-\lambda\left(\sum_a\xi_{ja}-1\right)$$
+
+$$
+\mathcal{L}(\eta,\lambda)=\sum_tR_t\ln\pi_t+\sum_j\left[C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)+\sum_aG_{ja}\ln\xi_{ja}\right]-\lambda\left(\sum_a\xi_{ja}-1\right)
+$$
+
 because we want to find the maximum we set the derivative to zero
-$$\frac{\partial\mathcal{L}}{\partial\pi_t}=\frac{R_t}{\pi_t}-\lambda=0\implies\pi_t=\frac{R_t}{\lambda}$$
+
+$$
+\frac{\partial\mathcal{L}}{\partial\pi_t}=\frac{R_t}{\pi_t}-\lambda=0\implies\pi_t=\frac{R_t}{\lambda}
+$$
+
 now we substitute $\lambda$ in the constraint formula to get its value
-$$\sum_t\frac{R_t}{\lambda}=1\implies\lambda=\sum_tR_t$$
+
+$$
+\sum_t\frac{R_t}{\lambda}=1\implies\lambda=\sum_tR_t
+$$
+
 from (18) we get
-$$\lambda=\sum_t\sum_{i=1}^Iq(T_i=t)=\sum_{i=1}^I1=I$$
+
+$$
+\lambda=\sum_t\sum_{i=1}^Iq(T_i=t)=\sum_{i=1}^I1=I
+$$
+
 substituing in the previous equation we get
-$$\pi_t=\frac{R_t}{I}$$
+
+$$
+\pi_t=\frac{R_t}{I}
+$$
 
 **(b) $\theta_j$**
 
 Because we want to find the maximum we set the derivative to zero
-$$\frac{\partial Q}{\partial\theta_j}=\frac{C_j}{\theta_j}-\frac{I_j-C_j}{1-\theta_j}=0\implies\theta_j=\frac{C_j}{I_j}$$
+
+$$
+\frac{\partial Q}{\partial\theta_j}=\frac{C_j}{\theta_j}-\frac{I_j-C_j}{1-\theta_j}=0\implies\theta_j=\frac{C_j}{I_j}
+$$
+
 since $C_j=\sum_{i\in\mathcal{I}_j}q(H_{ij}=1)$ and $|\mathcal{I}_j|\le |I_j|$ and they are valid PDFs, we know that $0\le \frac{C_j}{I_j}\le 1$
 
 **(c) $\boldsymbol\xi_j$**
 
 We start by adding the constraint to $Q$ to create the lagrangian (for each $j$)
-$$\mathcal{L}(\eta,\lambda)=\sum_tR_t\ln\pi_t+\sum_j\left[C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)+\sum_aG_{ja}\ln\xi_{ja}\right]-\sum_j\lambda_j\left(\sum_a\xi_{ja}-1\right)$$
+
+$$
+\mathcal{L}(\eta,\lambda)=\sum_tR_t\ln\pi_t+\sum_j\left[C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)+\sum_aG_{ja}\ln\xi_{ja}\right]-\sum_j\lambda_j\left(\sum_a\xi_{ja}-1\right)
+$$
+
 because we want to find the maximum we set the derivative to zero
-$$\frac{\partial\mathcal{L}}{\partial\xi_{ja}}=\frac{G_{ja}}{\xi_{ja}}-\lambda_j=0\implies\xi_{ja}=\frac{G_{ja}}{\lambda_j}$$
+
+$$
+\frac{\partial\mathcal{L}}{\partial\xi_{ja}}=\frac{G_{ja}}{\xi_{ja}}-\lambda_j=0\implies\xi_{ja}=\frac{G_{ja}}{\lambda_j}
+$$
+
 now we substitute $\lambda_j$ in the constraint formula to get its value
-$$\sum_b\frac{G_{jb}}{\lambda_j}=1\implies\lambda_j=\sum_bG_{jb}$$
+
+$$
+\sum_b\frac{G_{jb}}{\lambda_j}=1\implies\lambda_j=\sum_bG_{jb}
+$$
+
 so the result is
-$$\xi_{ja}=\frac{G_{ja}}{\sum_b G_{jb}}$$
+
+$$
+\xi_{ja}=\frac{G_{ja}}{\sum_b G_{jb}}
+$$
 
 #### Questions to consider
 
@@ -636,8 +750,12 @@ $$\xi_{ja}=\frac{G_{ja}}{\sum_b G_{jb}}$$
 
 To monitor EM convergence, evaluate the observed-data log likelihood
 at the current parameter estimates:
-$$\ln p(A)=\sum_i\ln\left[\sum_{t=0}^{K-1}\pi_t
-\prod_{j\in\mathcal J_i}p(A_{ij}\mid T_i=t)\right].\tag{22}$$
+
+$$
+\ln p(A)=\sum_i\ln\left[\sum_{t=0}^{K-1}\pi_t
+\prod_{j\in\mathcal J_i}p(A_{ij}\mid T_i=t)\right].\tag{22}
+$$
+
 The expression inside the logarithm is $p(\boldsymbol A_i)$, the denominator
 of the true-class posterior in (11). It can be calculated alongside the
 E-step probabilities.
@@ -668,10 +786,12 @@ genuine assessment, implying $T_i=a$. Equation (11) therefore gives
 $q(T_i=a)=1$ and $q(T_i=t)=0$ for every $t\ne a$.
 
 For such a candidate $t\ne a$, however, (12) gives $0/0$:
+
 $$
 \frac{\theta_j\delta_{a,t}}
 {\theta_j\delta_{a,t}+(1-\theta_j)\xi_{ja}}.
 $$
+
 Both terms in the denominator are zero: genuine assessment would
 produce $t$ rather than the observed $a$, and guessing cannot produce
 $a$ because $\xi_{ja}=0$. The numerator is zero as well.
@@ -703,16 +823,12 @@ Two denominators in (21) can also be zero:
   can be removed before training. Your M-step should keep
   their parameters unchanged.
 
-
-
 ### Task 3 - Implement and run EM
 
 Complete `e_step` and `m_step` using (11), (12), (15), (18), (21), and (22).
 Follow the zero-denominator conventions above. Do not modify input arrays.
 The function docstrings specify the required interfaces. Run the supplied
 `fit_em` training loop and likelihood plot after completing both functions.
-
-
 
 ```python
 def e_step(A, pi, theta, xi):
@@ -768,7 +884,6 @@ def e_step(A, pi, theta, xi):
     return label_posterior, assessment_probability, log_likelihood
 ```
 
-
 ```python
 def m_step(A, label_posterior, assessment_probability, theta_previous, xi_previous):
     """Compute one M-step using (18) and (21).
@@ -820,7 +935,6 @@ def m_step(A, label_posterior, assessment_probability, theta_previous, xi_previo
     return pi_n, theta_n, xi_n
 ```
 
-
 ```python
 def fit_em(A, pi_initial, theta_initial, xi_initial, niters=150):
     """Fit MACE to the annotation matrix A (I,J), with -1 for missing answers.
@@ -853,11 +967,9 @@ plt.gca().set(xlabel='EM iteration', ylabel='Observed-data log likelihood')
 plt.tight_layout()
 ```
 
-
     
 ![png](README_files/README_35_0.png)
     
-
 
 #### Questions to consider
 
@@ -869,8 +981,6 @@ plt.tight_layout()
 
 Run the supplied plots to compare the fitted parameters
 $\boldsymbol\pi$, $\boldsymbol\theta$, and $\boldsymbol\xi$ with their ground-truth values.
-
-
 
 ```python
 plt.figure(figsize=(11, 4))
@@ -886,16 +996,12 @@ plt.bar(np.arange(K)+.18, pi_em, .36, color='red', label='EM estimate')
 plt.legend(); plt.tight_layout()
 ```
 
-
     
 ![png](README_files/README_37_0.png)
     
 
-
 The plots compare the fitted parameters $\hat\theta_j$ and
 $\hat{\boldsymbol\pi}$ with their ground-truth values $\theta_j$ and $\boldsymbol\pi$.
-
-
 
 ```python
 _, assessment_probability_em, _ = e_step(A, pi_em, theta_em, xi_em)
@@ -914,11 +1020,9 @@ fig.legend(handles, labels, loc='lower center', ncol=2)
 plt.tight_layout(rect=(0,.07,1,1))
 ```
 
-
     
 ![png](README_files/README_39_0.png)
     
-
 
 The simplex points compare each ground-truth guessing distribution
 $\boldsymbol\xi_j$ with its estimate $\hat{\boldsymbol\xi}_j$.
@@ -938,13 +1042,11 @@ The supplied function chooses the class with the largest fitted probability, usi
 
 **What to submit:** Run the supplied cells and keep their outputs in your notebook. Be ready to discuss your comparison at the oral defense. No written comparison is required.
 
-
 ```python
 def predict_classes(class_probabilities):
     """Return integer class predictions (I,) for an (I,K) array; ties use the lowest class index."""
     return class_probabilities.argmax(axis=1)
 ```
-
 
 ```python
 em_prediction = predict_classes(label_posterior_em)
@@ -957,7 +1059,6 @@ print('EM label accuracy:', np.mean(em_prediction == T_true))
 
     Majority-vote accuracy: 0.8733333333333333
     EM label accuracy: 0.9466666666666667
-
 
 #### Questions to consider
 
@@ -973,7 +1074,6 @@ Resolve class ties by the lowest class ID and equal confidence by item index.
 Do not use true labels in selection. Implement select_disagreements;
 the plotting helper and display call are supplied.
 
-
 ```python
 def select_disagreements(label_posterior, majority_prediction, limit=3):
     """Inputs: label_posterior (I,K), normalized rows; majority_prediction (I,);
@@ -987,7 +1087,6 @@ def select_disagreements(label_posterior, majority_prediction, limit=3):
     # TODO: implement this function.
     raise NotImplementedError("Task 5")
 ```
-
 
 ```python
 def plot_items(indices, A, label_posterior, theta, truth, label_names, predictions):
@@ -1040,7 +1139,6 @@ The left panel shows each observed annotation $A_{ij}$ at annotator $j$'s fitted
 - If a predicted class has probability one (or very close to one), how can this arise? Inspect the annotations and fitted parameters for that item. Does this certainty guarantee a correct prediction?
 - Is an exactly unit probability distinguishable from a value rounded to one in the displayed plot?
 
-
 ## 5. Bayesian MACE
 
 EM estimates the parameters
@@ -1050,21 +1148,24 @@ posterior distribution together with the true labels $T$ and
 assessment indicators $H$.
 
 We use independent conjugate priors:
+
 $$
 \begin{aligned}
 p(\boldsymbol\pi)
-&=\operatorname{Dir}(\boldsymbol\pi;\boldsymbol\lambda_0),\\
+&=\mathrm{Dir}(\boldsymbol\pi;\boldsymbol\lambda_0),\\
 p(\theta_j)
-&=\operatorname{Beta}(\theta_j;a_0,b_0),\\
+&=\mathrm{Beta}(\theta_j;a_0,b_0),\\
 p(\boldsymbol\xi_j)
-&=\operatorname{Dir}(\boldsymbol\xi_j;\boldsymbol g_0).
+&=\mathrm{Dir}(\boldsymbol\xi_j;\boldsymbol g_0).
 \end{aligned}\tag{23}
 $$
+
 In our experiments, $\lambda_{0t}=g_{0t}=1$ and $a_0=b_0=1$,
 giving uniform prior densities.
 
 The distributions of $T_i$, $H_{ij}$, and $A_{ij}$ remain as defined
 in (1)-(4). Including the priors gives the joint probability
+
 $$
 \begin{aligned}
 p(A,T,H,\eta)
@@ -1079,9 +1180,11 @@ $$
 <center><img src="./mace_bayesian_plate_v4.png" width="500"></center>
 
 Our goal is to infer
+
 $$
 p(T,H,\eta\mid A)=\frac{p(A,T,H,\eta)}{p(A)}.\tag{25}
 $$
+
 We will approximate this posterior using variational Bayes and
 Gibbs sampling.
 
@@ -1091,28 +1194,44 @@ For MACE, we group the unknowns into the true labels and assessment
 indicators $(T,H)$ and the parameters
 $\eta=(\boldsymbol\pi,\boldsymbol\theta,\boldsymbol\xi)$.
 We approximate the posterior (25) by
-$$q(T,H,\eta)=q(T,H)q(\eta).\tag{26}$$
+
+$$
+q(T,H,\eta)=q(T,H)q(\eta).\tag{26}
+$$
+
 Thus $\eta$ and $(T,H)$ are independent under $q$.
 
 Applying the scheme from the [approximate-inference lecture](https://www.fit.vut.cz/study/course/BAYa/public/slides/5-Approximate%20inference.pdf),
 we maximize the evidence lower bound
-$$\mathcal L(q)=\sum_T\sum_H\int q(T,H)q(\eta)
-\ln\frac{p(A,T,H,\eta)}{q(T,H)q(\eta)}\,d\eta.\tag{27}$$
+
+$$
+\mathcal L(q)=\sum_T\sum_H\int q(T,H)q(\eta)
+\ln\frac{p(A,T,H,\eta)}{q(T,H)q(\eta)}\,d\eta.\tag{27}
+$$
+
 Maximizing $\mathcal L(q)$ is equivalent to minimizing
 $\mathrm{KL}\bigl(q(T,H)q(\eta)\Vert p(T,H,\eta\mid A)\bigr)$. For these two blocks, the coordinate updates are
-$$\begin{aligned}
+
+$$
+\begin{aligned}
 \ln q^*(T,H)&=\mathbb E_{q(\eta)}[\ln p(A,T,H,\eta)]+\mathrm{const},\\
 \ln q^*(\eta)&=\mathbb E_{q(T,H)}[\ln p(A,T,H,\eta)]+\mathrm{const}.
-\end{aligned}\tag{28}$$
+\end{aligned}\tag{28}
+$$
+
 We alternate (28), holding $q(\eta)$ fixed when updating $q(T,H)$
 and holding $q(T,H)$ fixed when updating $q(\eta)$.
 
 For the joint probability (24), the updates (28) yield the following
 **induced factorization**:
-$$\begin{aligned}
+
+$$
+\begin{aligned}
 q(\eta)&=q(\boldsymbol\pi)\prod_jq(\theta_j)q(\boldsymbol\xi_j),\\
 q(T,H)&=\prod_i\left[q(T_i)\prod_{j\in\mathcal J_i}q(H_{ij}\mid T_i)\right].
-\end{aligned}\tag{29}$$
+\end{aligned}\tag{29}
+$$
+
 This induced factorization follows from the updates (28), without
 additional independence assumptions. Section 6.1 summarizes the updates
 for the individual factors in (29), providing a recipe for implementing
@@ -1123,11 +1242,15 @@ the updates or interpreting the resulting posterior approximations.
 ### 6.1 VB update recipe
 
 The parameter factors have the forms
-$$\begin{aligned}
-q(\boldsymbol\pi)&=\operatorname{Dir}(\boldsymbol\pi;\boldsymbol\lambda),\\
-q(\theta_j)&=\operatorname{Beta}(\theta_j;a_j,b_j),\\
-q(\boldsymbol\xi_j)&=\operatorname{Dir}(\boldsymbol\xi_j;\boldsymbol g_j).
-\end{aligned}\tag{30}$$
+
+$$
+\begin{aligned}
+q(\boldsymbol\pi)&=\mathrm{Dir}(\boldsymbol\pi;\boldsymbol\lambda),\\
+q(\theta_j)&=\mathrm{Beta}(\theta_j;a_j,b_j),\\
+q(\boldsymbol\xi_j)&=\mathrm{Dir}(\boldsymbol\xi_j;\boldsymbol g_j).
+\end{aligned}\tag{30}
+$$
+
 Initialize the variational parameters
 $\boldsymbol\lambda,\boldsymbol a,\boldsymbol b,\boldsymbol g$
 to positive values, then repeat the following steps.
@@ -1150,24 +1273,33 @@ $$
 =\psi(g_{ja})-\psi\left(\sum_b g_{jb}\right).
 \end{aligned}\tag{31}
 $$
+
 The superscript on $\ell$ identifies the quantity whose logarithm
 is averaged. The digamma function $\psi$ is available as
 `scipy.special.digamma`.
 
 **2. Update the true-class and assessment probabilities.**
 
-$$\begin{aligned}
+$$
+\begin{aligned}
 \rho_{it}&=\exp(\ell^\pi_t)\prod_{j\in\mathcal J_i}
 \left[\exp(\ell^\theta_j)\delta_{A_{ij},t}
 +\exp(\ell^{1-\theta}_j+\ell^\xi_{j,A_{ij}})\right],\\
 q(T_i=t)&=\frac{\rho_{it}}{\sum_b\rho_{ib}}.
-\end{aligned}\tag{32}$$
-$$q(H_{ij}=1\mid T_i=t)=
+\end{aligned}\tag{32}
+$$
+
+$$
+q(H_{ij}=1\mid T_i=t)=
 \frac{\exp(\ell^\theta_j)\delta_{A_{ij},t}}
 {\exp(\ell^\theta_j)\delta_{A_{ij},t}
-+\exp(\ell^{1-\theta}_j+\ell^\xi_{j,A_{ij}})}.\tag{33}$$
-$$q(H_{ij}=1)=\sum_tq(T_i=t)q(H_{ij}=1\mid T_i=t),
-\qquad q(H_{ij}=0)=1-q(H_{ij}=1).\tag{34}$$
++\exp(\ell^{1-\theta}_j+\ell^\xi_{j,A_{ij}})}.\tag{33}
+$$
+
+$$
+q(H_{ij}=1)=\sum_tq(T_i=t)q(H_{ij}=1\mid T_i=t),
+\qquad q(H_{ij}=0)=1-q(H_{ij}=1).\tag{34}
+$$
 
 **3. Evaluate the ELBO before changing the parameter factors.**
 
@@ -1207,12 +1339,15 @@ Only observed pairs contribute to $C_j$ and $G_{ja}$.
 Using the expected counts in (36) and the prior parameters
 $\boldsymbol\lambda_0$, $a_0$, $b_0$, and $\boldsymbol g_0$
 from (23), update the variational parameters:
-$$\begin{aligned}
+
+$$
+\begin{aligned}
 \lambda_t&\leftarrow\lambda_{0t}+R_t,\\
 a_j&\leftarrow a_0+C_j,&
 b_j&\leftarrow b_0+I_j-C_j=b_0+\sum_aG_{ja},\\
 g_{ja}&\leftarrow g_{0a}+G_{ja}.
-\end{aligned}\tag{37}$$
+\end{aligned}\tag{37}
+$$
 
 Repeat steps 1-5.
 
@@ -1223,23 +1358,30 @@ Repeat steps 1-5.
 <strong>Supporting derivation - optional reading</strong>
 
 Starting from the mean-field update for $q(\eta)$ in (28),
+
 $$
 \ln q^*(\eta)
 =\sum_T\sum_Hq(T,H)\ln p(A,T,H,\eta)+\mathrm{const},\tag{38}
 $$
+
 we substitute $p(A,T,H,\eta)$ from (24) and take local marginals as in (14):
-$$\begin{aligned}
+
+$$
+\begin{aligned}
 \ln q^*(\eta)
 &=\ln p(\eta)+\sum_i\sum_tq(T_i=t)\ln p(T_i=t\mid\boldsymbol\pi)\\
 &\quad+\sum_{(i,j)\in\Omega}\sum_hq(H_{ij}=h)\ln p(H_{ij}=h\mid\theta_j)\\
 &\quad+\sum_{(i,j)\in\Omega}\sum_t\sum_hq(T_i=t,H_{ij}=h)
 \ln p(A_{ij}\mid T_i=t,H_{ij}=h,\boldsymbol\xi_j)+\mathrm{const}.
-\end{aligned}\tag{39}$$
+\end{aligned}\tag{39}
+$$
+
 Here $\ln p(\eta)=\ln p(\boldsymbol\pi)
 +\sum_j[\ln p(\theta_j)+\ln p(\boldsymbol\xi_j)]$ by (23).
 Using $p(T_i\mid\boldsymbol\pi)$ and
 $p(H_{ij}\mid\theta_j)$ from (1)-(2), and using (16) to simplify the expected
 $\ln p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j)$, gives
+
 $$
 \begin{aligned}
 \ln q^*(\eta)
@@ -1253,6 +1395,7 @@ q(H_{ij}=1)\ln\theta_j
 \Big]+\mathrm{const}.
 \end{aligned}\tag{40}
 $$
+
 As in the EM derivation (16), $\ln p(A_{ij}\mid T_i,H_{ij}=1,\boldsymbol\xi_j)$ contributes $\ln 1=0$.
 
 The probabilities in (40) define the expected counts $R_t,C_j,G_{ja}$
@@ -1261,21 +1404,24 @@ but are now evaluated under the variational distribution $q(T,H)$,
 using (32)-(34).
 
 Using these counts and substituting the log densities of the priors (23),
+
 $$
 \begin{aligned}
 \ln p(\boldsymbol\pi)
-&=\ln\operatorname{Dir}(\boldsymbol\pi;\boldsymbol\lambda_0)
+&=\ln\mathrm{Dir}(\boldsymbol\pi;\boldsymbol\lambda_0)
 =\sum_t(\lambda_{0t}-1)\ln\pi_t+\mathrm{const},\\
 \ln p(\theta_j)
-&=\ln\operatorname{Beta}(\theta_j;a_0,b_0)
+&=\ln\mathrm{Beta}(\theta_j;a_0,b_0)
 =(a_0-1)\ln\theta_j+(b_0-1)\ln(1-\theta_j)+\mathrm{const},\\
 \ln p(\boldsymbol\xi_j)
-&=\ln\operatorname{Dir}(\boldsymbol\xi_j;\boldsymbol g_0)
+&=\ln\mathrm{Dir}(\boldsymbol\xi_j;\boldsymbol g_0)
 =\sum_a(g_{0a}-1)\ln\xi_{ja}+\mathrm{const},
 \end{aligned}
 \tag{41}
 $$
+
 into (40) gives
+
 $$
 \begin{aligned}
 \ln q^*(\eta)
@@ -1288,12 +1434,16 @@ $$
 +\mathrm{const}.
 \end{aligned}\tag{42}
 $$
+
 Grouping the terms in (42) involving each parameter gives
+
 $$
 q^*(\eta)=q^*(\boldsymbol\pi)
 \prod_jq^*(\theta_j)q^*(\boldsymbol\xi_j),\tag{43}
 $$
+
 where
+
 $$
 \begin{aligned}
 \ln q^*(\boldsymbol\pi)
@@ -1305,6 +1455,7 @@ $$
 &=\sum_a(g_{0a}+G_{ja}-1)\ln\xi_{ja}+\mathrm{const}.
 \end{aligned}\tag{44}
 $$
+
 Equations (44) are the log densities of the Beta and Dirichlet factors
 in (30), with parameters updated according to (37).
 
@@ -1313,7 +1464,6 @@ Here, they are added to the prior parameters to obtain distributions
 over those parameters.
 </div>
 
-
 <div style="background-color:#eaf3fb; color:#173b59; border-left:4px solid #6c9fc6; padding:10px 14px; margin:16px 0 8px 0;">
 
 ### 6.3 Derivation: updating the true labels and assessment indicators
@@ -1321,14 +1471,17 @@ over those parameters.
 <strong>Supporting derivation - optional reading</strong>
 
 The mean-field update (28) for $q(T,H)$ is
+
 $$
 \ln q^*(T,H)
 =\int q(\eta)\ln p(A,T,H,\eta)\,d\eta+\mathrm{const}.
 \tag{45}
 $$
+
 Substituting $p(A,T,H,\eta)$ from (24) into (45), and using
 $p(T_i\mid\boldsymbol\pi)$, $p(H_{ij}\mid\theta_j)$, and
 $p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j)$ from (1)-(4), gives
+
 $$
 \begin{aligned}
 \ln q^*(T,H)
@@ -1345,7 +1498,9 @@ H_{ij}\mathbb E_{q(\theta_j)}[\ln\theta_j]
 \end{aligned}
 \tag{46}
 $$
+
 where
+
 $$
 \mathbb E_{q(\boldsymbol\xi_j)}
 [\ln p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j)]
@@ -1356,6 +1511,7 @@ $$
 \end{cases}
 \tag{47}
 $$
+
 In passing from the first to the second line of (46),
 $\mathbb E_{q(\eta)}[\ln p(\eta)]$ is absorbed into the constant:
 $\ln p(\eta)=\ln p(\boldsymbol\pi)
@@ -1367,12 +1523,15 @@ does not depend on $T,H$.
 Let $\boldsymbol H_i=(H_{ij})_{j\in\mathcal J_i}$. Each summand in
 (46) depends only on $T_i$ and $\boldsymbol H_i$ for one item $i$,
 giving the induced factorization
+
 $$
 q^*(T,H)=\prod_i q^*(T_i,\boldsymbol H_i).
 $$
+
 Substituting (47) into (46), expressing the expected logarithms
 using $\ell^\pi_t$, $\ell^\theta_j$, $\ell^{1-\theta}_j$,
 and $\ell^\xi_{ja}$ from (31), and exponentiating gives, for one item,
+
 $$
 \begin{aligned}
 q^*(T_i,\boldsymbol H_i)
@@ -1390,6 +1549,7 @@ for each $H_{ij}$. For $H_{ij}=1$ and $H_{ij}=0$, the corresponding
 weights are $\exp(\ell^\theta_j)\delta_{A_{ij},t}$ and
 $\exp(\ell^{1-\theta}_j+\ell^\xi_{j,A_{ij}})$.
 Normalizing these two weights gives
+
 $$
 q^*(H_{ij}=1\mid T_i=t)
 =
@@ -1401,6 +1561,7 @@ $$
 Each factor in the product in (48) therefore equals its normalized
 conditional probability multiplied by the denominator in (33).
 Substituting into (48) gives
+
 $$
 \begin{aligned}
 q^*(T_i=t,\boldsymbol H_i)
@@ -1417,9 +1578,11 @@ q^*(T_i=t,\boldsymbol H_i)
 \end{aligned}
 \tag{49}
 $$
+
 Each conditional factor sums to one over $H_{ij}$, so summing
 (49) over $\boldsymbol H_i$ leaves $q^*(T_i=t)\propto\rho_{it}$.
 Normalizing over $t$ gives
+
 $$
 q^*(T_i=t)=\frac{\rho_{it}}{\sum_{b=0}^{K-1}\rho_{ib}}.
 $$
@@ -1429,7 +1592,6 @@ use $q^*(T_i=t)$ and $q^*(H_{ij}=1)$ in (36) to obtain
 $R_t,C_j,G_{ja}$ for the next update of $q(\eta)$.
 
 </div>
-
 
 <div style="background-color:#eaf3fb; color:#173b59; border-left:4px solid #6c9fc6; padding:10px 14px; margin:16px 0 8px 0;">
 
@@ -1441,6 +1603,7 @@ To efficiently evaluate the evidence lower bound (ELBO), we first
 calculate the normalization constant used when updating $q(T,H)$.
 We obtain it by summing the unnormalized expression in (49) over
 all configurations of $T,H$. For a single item $i$,
+
 $$
 \begin{aligned}
 \sum_t\sum_{\boldsymbol H_i}
@@ -1451,6 +1614,7 @@ $$
 &=\sum_t\rho_{it}.
 \end{aligned}\tag{50}
 $$
+
 Since $q(T,H)=\prod_iq(T_i,\boldsymbol H_i)$, the normalization
 constant for the complete distribution is $\prod_i\sum_t\rho_{it}$.
 
@@ -1458,6 +1622,7 @@ The update (46) gives $\ln q^*(T,H)$ as
 $\mathbb E_{q(\eta)}[\ln p(A,T,H\mid\eta)]$ plus a constant.
 Subtracting the log normalization constant gives the normalized
 distribution. Therefore, immediately after the update,
+
 $$
 \ln q(T,H)
 =\mathbb E_{q(\eta)}[\ln p(A,T,H\mid\eta)]
@@ -1465,6 +1630,7 @@ $$
 $$
 
 Rearranging,
+
 $$
 \mathbb E_{q(\eta)}[\ln p(A,T,H\mid\eta)]
 -\ln q(T,H)
@@ -1472,6 +1638,7 @@ $$
 $$
 
 Using $p(A,T,H,\eta)=p(A,T,H\mid\eta)p(\eta)$, the ELBO becomes
+
 $$
 \begin{aligned}
 \mathcal L(q)
@@ -1487,6 +1654,7 @@ $$
 -\mathrm{KL}\bigl(q(\eta)\Vert p(\eta)\bigr).
 \end{aligned}\tag{53}
 $$
+
 The last equality substitutes (52). Its right-hand side does not
 depend on $T,H$, so taking its expectation under $q(T,H)$ leaves
 it unchanged.
@@ -1504,11 +1672,12 @@ $q(\eta)$, this equality need not hold until $q(T,H)$ is updated again.
 
 For two Dirichlet distributions, let
 $\alpha_+=\sum_k\alpha_k$ and $\beta_+=\sum_k\beta_k$. Then
+
 $$
 \begin{aligned}
 \mathrm{KL}\bigl(
-\operatorname{Dir}(\boldsymbol x;\boldsymbol\alpha)
-\Vert\operatorname{Dir}(\boldsymbol x;\boldsymbol\beta)
+\mathrm{Dir}(\boldsymbol x;\boldsymbol\alpha)
+\Vert\mathrm{Dir}(\boldsymbol x;\boldsymbol\beta)
 \bigr)
 &=\ln\Gamma(\alpha_+)-\sum_k\ln\Gamma(\alpha_k)
 -\ln\Gamma(\beta_+)+\sum_k\ln\Gamma(\beta_k)\\
@@ -1516,6 +1685,7 @@ $$
 \left[\psi(\alpha_k)-\psi(\alpha_+)\right].
 \end{aligned}\tag{54}
 $$
+
 A Beta distribution is a two-component Dirichlet distribution,
 so the same formula applies to
 $\mathrm{KL}(q(\theta_j)\Vert p(\theta_j))$
@@ -1533,12 +1703,10 @@ Implement `fit_vb` using the recipe in Section 6.1. The supplied `dirichlet_kl` 
 
 The suffix `_initial` denotes a starting variational parameter. The suffix `0` denotes a prior parameter.
 
-
 ```python
 from scipy.special import digamma, gammaln, logsumexp
 from scipy.stats import beta as beta_dist, dirichlet
 ```
-
 
 ```python
 def dirichlet_kl(alpha,beta):
@@ -1550,7 +1718,6 @@ def dirichlet_kl(alpha,beta):
             -gammaln(beta.sum(-1))+gammaln(beta).sum(-1)
             +((alpha-beta)*(digamma(alpha)-digamma(alpha.sum(-1,keepdims=True)))).sum(-1))
 ```
-
 
 ```python
 def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
@@ -1575,7 +1742,6 @@ def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
     raise NotImplementedError("Task 6")
 ```
 
-
 ```python
 lam0=np.ones(K); a0=b0=1.; g0=np.ones(K)
 # Same initial means as EM, with modest variational concentration.
@@ -1594,7 +1760,6 @@ plt.gca().set(xlabel='VB iteration', ylabel='ELBO')
 - Should the ELBO $\mathcal L(q)$ in (35) decrease during these VB updates?
 - What could a decrease indicate? What does a nearly flat curve establish, and what does it not establish?
 
-
 ### Task 7 - Summarize the VB distributions
 
 Implement `vb_means` below to calculate the posterior means of
@@ -1604,14 +1769,12 @@ variational distributions in (30). The supplied plots display these means.
 The evaluation cell applies `predict_classes` from Task 4
 to `label_posterior_vb` and reports the prediction accuracy.
 
-
 ```python
 def vb_means(lam, a, b, g):
     """Return posterior means for pi (K,), theta (J,), xi (J,K) from the factors (30)."""
     # TODO: implement this function.
     raise NotImplementedError("Task 7")
 ```
-
 
 ```python
 vb_prediction = predict_classes(label_posterior_vb)
@@ -1625,7 +1788,6 @@ print('VB label accuracy:', np.mean(vb_prediction == T_true))
 
 ### 6.5 Uncertainty about annotators
 
-
 ```python
 # Grid for evaluating Dirichlet densities inside the simplex.
 mesh = tri.UniformTriRefiner(triangle).refine_triangulation(subdiv=7)
@@ -1636,7 +1798,6 @@ barycentric = np.c_[barycentric,1-barycentric.sum(axis=1)]
 barycentric = np.maximum(barycentric,1e-7)
 barycentric /= barycentric.sum(axis=1,keepdims=True)
 ```
-
 
 ```python
 def plot_competence(a,b,theta_mean,theta_em,theta_true,theta_samples=None,title='Competence',sample_mean=None):
@@ -1695,7 +1856,6 @@ plot_competence(a_vb,b_vb,theta_mean_vb,theta_em,theta_true,title='150 items: VB
 
 The blue curves show $q(\theta_j)$ from (30). The vertical lines mark the EM estimates and ground-truth values.
 
-
 ```python
 plot_guessing(g_vb,xi_mean_vb,xi_em,xi_true,title='150 items: VB guessing distributions')
 ```
@@ -1723,10 +1883,14 @@ sampling $\eta$ from $p(\eta\mid A,T,H)$.
 
 For fixed $\eta$, $p(T,H\mid A,\eta)$ is the same posterior used in the E-step.
 Using its factorization (10) and probabilities (11)-(12), sample for each item $i$:
-$$\begin{aligned}
-T_i&\sim\operatorname{Categorical}\!\left(p(T_i=0\mid\boldsymbol A_i,\eta),\ldots,p(T_i=K-1\mid\boldsymbol A_i,\eta)\right),\\
-H_{ij}\mid T_i=t&\sim\operatorname{Bernoulli}\!\left(p(H_{ij}=1\mid T_i=t,A_{ij},\eta)\right),\qquad j\in\mathcal J_i.
-\end{aligned}\tag{55}$$
+
+$$
+\begin{aligned}
+T_i&\sim\mathrm{Categorical}\!\left(p(T_i=0\mid\boldsymbol A_i,\eta),\ldots,p(T_i=K-1\mid\boldsymbol A_i,\eta)\right),\\
+H_{ij}\mid T_i=t&\sim\mathrm{Bernoulli}\!\left(p(H_{ij}=1\mid T_i=t,A_{ij},\eta)\right),\qquad j\in\mathcal J_i.
+\end{aligned}\tag{55}
+$$
+
 First sample $T_i$ with $\boldsymbol H_i$ marginalized out, then sample
 each $H_{ij}$ conditional on that $T_i$. By (10), this samples $(T,H)$
 from $p(T,H\mid A,\eta)$.
@@ -1734,31 +1898,50 @@ from $p(T,H\mid A,\eta)$.
 ### Sampling the parameters
 
 From sampled $T,H$, calculate
-$$\begin{aligned}
+
+$$
+\begin{aligned}
 R_t^{\mathrm{samp}}&=\sum_i\delta_{T_i,t},\\
 C_j^{\mathrm{samp}}&=\sum_{i\in\mathcal I_j}H_{ij},\\
 G_{ja}^{\mathrm{samp}}&=\sum_{i\in\mathcal I_j}\delta_{A_{ij},a}(1-H_{ij}).
-\end{aligned}\tag{56}$$
+\end{aligned}\tag{56}
+$$
+
 To derive the parameter conditionals, start from
-$$p(\eta\mid A,T,H)\propto p(A,T,H,\eta).\tag{57}$$
+
+$$
+p(\eta\mid A,T,H)\propto p(A,T,H,\eta).\tag{57}
+$$
+
 Using (24), the final conditionals are
-$$\begin{aligned}
-p(\boldsymbol\pi\mid A,T,H)&=\operatorname{Dir}(\boldsymbol\pi;\boldsymbol\lambda_0+\boldsymbol R^{\mathrm{samp}}),\\
-p(\theta_j\mid A,T,H)&=\operatorname{Beta}(\theta_j;a_0+C_j^{\mathrm{samp}},b_0+I_j-C_j^{\mathrm{samp}}),\\
-p(\boldsymbol\xi_j\mid A,T,H)&=\operatorname{Dir}(\boldsymbol\xi_j;\boldsymbol g_0+\boldsymbol G_j^{\mathrm{samp}}).
-\end{aligned}\tag{58}$$
+
+$$
+\begin{aligned}
+p(\boldsymbol\pi\mid A,T,H)&=\mathrm{Dir}(\boldsymbol\pi;\boldsymbol\lambda_0+\boldsymbol R^{\mathrm{samp}}),\\
+p(\theta_j\mid A,T,H)&=\mathrm{Beta}(\theta_j;a_0+C_j^{\mathrm{samp}},b_0+I_j-C_j^{\mathrm{samp}}),\\
+p(\boldsymbol\xi_j\mid A,T,H)&=\mathrm{Dir}(\boldsymbol\xi_j;\boldsymbol g_0+\boldsymbol G_j^{\mathrm{samp}}).
+\end{aligned}\tag{58}
+$$
+
 Here $\boldsymbol R^{\mathrm{samp}}$ and $\boldsymbol G_j^{\mathrm{samp}}$
 collect the counts $R_t^{\mathrm{samp}}$ over $t$ and $G_{ja}^{\mathrm{samp}}$ over $a$.
 The conditional factorization is
-$$p(\eta\mid A,T,H)=p(\boldsymbol\pi\mid A,T,H)\prod_jp(\theta_j\mid A,T,H)p(\boldsymbol\xi_j\mid A,T,H).$$
+
+$$
+p(\eta\mid A,T,H)=p(\boldsymbol\pi\mid A,T,H)\prod_jp(\theta_j\mid A,T,H)p(\boldsymbol\xi_j\mid A,T,H).
+$$
+
 Sample the parameters independently from (58). Repeat (55)-(58), discard
 an initial **burn-in** period, then retain $L$ parameter samples.
 
 ### Estimating true-class probabilities
 
 Average the conditional probabilities from (11) over retained samples:
-$$p(T_i=t\mid A)=\mathbb E_{p(\eta\mid A)}[p(T_i=t\mid A,\eta)]
-\approx\frac1L\sum_{\ell=1}^L p(T_i=t\mid A,\eta^{(\ell)}).\tag{59}$$
+
+$$
+p(T_i=t\mid A)=\mathbb E_{p(\eta\mid A)}[p(T_i=t\mid A,\eta)]
+\approx\frac1L\sum_{\ell=1}^L p(T_i=t\mid A,\eta^{(\ell)}).\tag{59}
+$$
 
 ### Task 8 - Derive the Gibbs parameter conditionals
 
@@ -1766,7 +1949,6 @@ Starting from (57) and the Bayesian joint probability (24), derive
 the three conditional distributions in (58) and their conditional factorization.
 Use the priors (23) and sampled-count definitions (56). Write your derivations
 in the fields below. The final distributions are supplied for implementation.
-
 
 #### Your derivation - Task 8
 
@@ -1792,7 +1974,6 @@ Implement `gibbs_sampling` using (55)-(59) and the notebook generator `rng`. At 
 | `label_posterior_mean[i,t]` | Estimate of $p(T_i=t\mid A)$ in (59) |
 | `log_joint_trace[s]` | Log joint density at iteration $s$, counting from the start of sampling |
 
-
 ```python
 def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0,a0,b0,g0,
                    nsamples=3000, burnin=1000):
@@ -1817,7 +1998,6 @@ def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0,a0,b0,g0,
     raise NotImplementedError("Task 9")
 ```
 
-
 ```python
 burnin = 1000
 nsamples = 3000
@@ -1836,14 +2016,12 @@ The supplied code applies the Task 4 decision rule to the probabilities in (59) 
 
 Implement `gibbs_means` below to calculate the means of the retained parameter draws for the supplied plots.
 
-
 ```python
 def gibbs_means(pi_samples, theta_samples, xi_samples):
     """Return means of the retained draws for pi (K,), theta (J,), xi (J,K)."""
     # TODO: implement this function.
     raise NotImplementedError("Task 10")
 ```
-
 
 ```python
 gibbs_prediction = predict_classes(label_posterior_gs)
@@ -1856,7 +2034,6 @@ print('Gibbs label accuracy:', np.mean(gibbs_prediction == T_true))
 - Why average the conditional probabilities in (59)?
 - Could we estimate the same probability by counting how often $T_i=t$ among retained draws?
 - Would evaluating the class probabilities at the average sampled parameters give the same result?
-
 
 ```python
 plt.plot(joint_trace)
@@ -1872,7 +2049,6 @@ plt.legend()
 - Why can the value decrease, and how does this compare with EM?
 - Why discard burn-in? Are successive retained draws independent?
 
-
 ```python
 pi_mean_gs,theta_mean_gs,xi_mean_gs = gibbs_means(pi_gs,theta_gs,xi_gs)
 plot_competence(a_vb,b_vb,theta_mean_vb,theta_em,theta_true,theta_gs,'150 items: VB versus Gibbs',sample_mean=theta_mean_gs)
@@ -1881,7 +2057,6 @@ plot_competence(a_vb,b_vb,theta_mean_vb,theta_em,theta_true,theta_gs,'150 items:
 The blue curve shows the variational Beta density $q(\theta_j)$
 obtained earlier using VB.
 The orange histogram shows retained draws of $\theta_j$, normalized to unit area. The legend identifies the parameter estimates and ground-truth value.
-
 
 ```python
 plot_guessing(g_vb,xi_mean_vb,xi_em,xi_true,xi_gs,'150 items: guessing uncertainty, VB and Gibbs',sample_mean=xi_mean_gs)
@@ -1915,7 +2090,6 @@ The comparison uses the same prediction rule at each dataset size.
 
 **What to submit:** Run the supplied cells and keep their outputs in your notebook. Be ready to discuss your comparison at the oral defense. No written comparison is required.
 
-
 ```python
 results={150:((pi_em,theta_em,xi_em,label_posterior_em,ll_em),
               (lam_vb,a_vb,b_vb,g_vb,label_posterior_vb,elbo_vb),
@@ -1941,7 +2115,6 @@ grid=np.linspace(.001,.999,350)
 
 Compare the four accuracies at each dataset size.
 
-
 ```python
 fig,axes=plt.subplots(2,3,figsize=(12,6))
 for col,size in enumerate(sorted(results)):
@@ -1957,7 +2130,6 @@ axes[0,0].legend(fontsize=8); plt.tight_layout()
 ```
 
 Each row follows one annotator across sizes. Compare the VB density, Gibbs histogram, EM estimate, and ground-truth $\theta_j$.
-
 
 ```python
 fig,axes=plt.subplots(2,3,figsize=(12,6))
@@ -1977,7 +2149,6 @@ axes[0,0].legend(fontsize=8); plt.tight_layout()
 ```
 
 Each row describes one annotator's $\boldsymbol\xi_j$. Compare the location and concentration of the VB density and Gibbs cloud.
-
 
 ```python
 fig,axes=plt.subplots(1,3,figsize=(12,3))
