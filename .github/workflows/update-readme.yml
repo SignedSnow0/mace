@@ -19,6 +19,31 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install jupyter nbconvert
       - run: jupyter nbconvert --to markdown Mace.ipynb --output README.md
+      - name: Fix LaTeX for GitHub Markdown
+        run: |
+          python3 -c '
+          import re
+
+          with open("README.md", "r", encoding="utf-8") as f:
+              text = f.read()
+
+          # 1. Replace unsupported \operatorname macros
+          text = re.sub(r"\\operatorname\*\{([^}]+)\}", r"\\mathop{\\mathrm{\1}}\\limits", text)
+          text = text.replace(r"\operatorname{", r"\mathrm{")
+
+          # 2. Ensure $$...$$ blocks have newlines and blank lines around them
+          def format_block_math(match):
+              expr = match.group(1).strip()
+              return f"\n\n$$\n{expr}\n$$\n\n"
+
+          text = re.sub(r"\$\$(.*?)\$\$", format_block_math, text, flags=re.DOTALL)
+
+          # Clean up excessive blank lines
+          text = re.sub(r"\n{3,}", "\n\n", text)
+
+          with open("README.md", "w", encoding="utf-8") as f:
+              f.write(text)
+          '
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
