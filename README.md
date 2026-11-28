@@ -336,11 +336,11 @@ print(A[:5])
 ```
 
     First five rows of A (items), with one column per annotator:
-    [[-1  1  1 -1  1 -1  2 -1]
-     [ 0  0 -1  0 -1  0 -1 -1]
-     [-1  2  2 -1 -1 -1  1  0]
-     [-1 -1 -1  0 -1  0  1  1]
-     [-1 -1  1 -1 -1  1  1  2]]
+    [[-1  1 -1  1 -1  0 -1  1]
+     [-1  2  2  1 -1  2 -1 -1]
+     [-1  0 -1 -1  0  0  0 -1]
+     [-1  2  2 -1 -1  1 -1  2]
+     [-1 -1 -1  1  2  0  0 -1]]
 
     
 ![png](README_files/README_18_1.png)
@@ -367,7 +367,7 @@ mv_prediction, votes = majority_vote(A, K)
 print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.8733333333333333
+    Majority-vote accuracy: 0.82
 
 #### Questions to consider
 
@@ -1057,8 +1057,8 @@ print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 print('EM label accuracy:', np.mean(em_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.8733333333333333
-    EM label accuracy: 0.9466666666666667
+    Majority-vote accuracy: 0.82
+    EM label accuracy: 0.8733333333333333
 
 #### Questions to consider
 
@@ -1084,8 +1084,18 @@ def select_disagreements(label_posterior, majority_prediction, limit=3):
     Return an empty integer array if there are no disagreements.
     Do not use true labels.
     """
-    # TODO: implement this function.
-    raise NotImplementedError("Task 5")
+
+    I = label_posterior.shape[0]
+
+    disagreements = []
+    for i in range(I):
+        predicted = label_posterior[i].argmax()
+        if predicted != majority_prediction[i]:
+            max_prob = label_posterior[i, predicted]
+            disagreements.append((i, max_prob))
+
+    disagreements.sort(key=lambda x: (-x[1], x[0]))
+    return np.array([i for i, _ in disagreements[:limit]], dtype=int)
 ```
 
 ```python
@@ -1129,6 +1139,10 @@ def plot_items(indices, A, label_posterior, theta, truth, label_names, predictio
 confident_disagreements = select_disagreements(label_posterior_em, mv_prediction)
 plot_items(confident_disagreements,A,label_posterior_em,theta_em,T_true,label_names,em_prediction)
 ```
+
+    
+![png](README_files/README_46_0.png)
+    
 
 The left panel shows each observed annotation $A_{ij}$ at annotator $j$'s fitted competence $\hat\theta_j$. The right panel compares vote proportions with $p(T_i=t\mid A)$. A star marks the true class $T_i$. A marked voting tie means the majority decision followed our lowest-ID convention.
 
@@ -1722,24 +1736,93 @@ def dirichlet_kl(alpha,beta):
 ```python
 def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
            lam0, a0, b0, g0, niters=150):
-    """Fit the variational factors (30).
-    Inputs
-        A (I,J): observed class IDs with -1 for missing annotations.
-        lam_initial (K,): initial Dirichlet parameters for class proportions.
-        a_initial, b_initial (J,) each: initial Beta parameters for competences.
-        g_initial (J,K): initial Dirichlet parameters for each guessing distribution.
-        lam0 (K,): prior parameters for pi.
-        a0, b0 (scalars): shared Beta prior parameters for competence.
-        g0 (K,): shared Dirichlet prior parameters for guessing.
-        niters: number of parameter updates.
-    Return (lam, a, b, g, label_posterior, elbo_trace)
-        lam (K,): q(pi) has Dirichlet parameter vector lam.
-        a, b (J,) each: q(theta_j) is Beta(a[j], b[j]).
-        g (J,K): q(xi_j) has Dirichlet parameter vector g[j].
-        label_posterior (I,K): entry [i,t] is q(T_i=t) in (32).
-        elbo_trace (1D): successive ELBO values from (35)."""
-    # TODO: implement this function.
-    raise NotImplementedError("Task 6")
+    """Fit the variational factors (30)."""
+    I, J = A.shape
+    K = lam_initial.shape[0]
+    observed = (A != -1)
+
+    lam = lam_initial.copy().astype(float)
+    a = a_initial.copy().astype(float)
+    b = b_initial.copy().astype(float)
+    g = g_initial.copy().astype(float)
+    elbo_trace = np.zeros(niters, dtype=float)
+    prior_beta = np.array([a0, b0], dtype=float)
+
+    for it in range(niters):
+        l_pi = digamma(lam) - digamma(np.sum(lam))
+        l_theta = digamma(a) - digamma(a + b)
+        l_1_minus_theta = digamma(b) - digamma(a + b)
+        l_xi = digamma(g) - digamma(np.sum(g, axis=1, keepdims=True))
+
+        rho = np.zeros((I, K), dtype=float)
+        q_honest_given_t = np.zeros((I, J, K), dtype=float)
+
+        for i in range(I):
+            for t in range(K):
+                prod_term = 1.0
+                for j in range(J):
+                    if not observed[i, j]:
+                        continue
+
+                    honest_term = np.exp(l_theta[j]) if A[i, j] == t else 0.0
+                    guess_term = np.exp(l_1_minus_theta[j] + l_xi[j, A[i, j]])
+                    denom = honest_term + guess_term
+
+                    prod_term *= denom
+                    q_honest_given_t[i, j, t] = honest_term / denom
+
+                rho[i, t] = np.exp(l_pi[t]) * prod_term
+
+        q_t = rho / np.sum(rho, axis=1, keepdims=True)
+
+        q_honest = np.zeros((I, J), dtype=float)
+        for i in range(I):
+            for j in range(J):
+                if observed[i, j]:
+                    q_honest[i, j] = np.sum(q_t[i] * q_honest_given_t[i, j])
+
+        dkl_pi = dirichlet_kl(lam, lam0)
+        dkl_theta = 0.0
+        dkl_xi = 0.0
+        for j in range(J):
+            dkl_theta += dirichlet_kl(np.array([a[j], b[j]]), prior_beta)
+            dkl_xi += dirichlet_kl(g[j], g0)
+
+        elbo_trace[it] = np.sum(np.log(np.sum(rho, axis=1))) - dkl_pi - dkl_theta - dkl_xi
+
+        R = np.sum(q_t, axis=0)
+        C = np.sum(q_honest, axis=0)
+
+        G = np.zeros((J, K), dtype=float)
+        for j in range(J):
+            for k in range(K):
+                G[j, k] = np.sum((1.0 - q_honest[:, j]) * (A[:, j] == k))
+
+        lam = lam0 + R
+        a = a0 + C
+        b = b0 + np.sum(G, axis=1)
+        g = g0 + G
+
+    l_pi = digamma(lam) - digamma(np.sum(lam))
+    l_theta = digamma(a) - digamma(a + b)
+    l_1_minus_theta = digamma(b) - digamma(a + b)
+    l_xi = digamma(g) - digamma(np.sum(g, axis=1, keepdims=True))
+
+    rho = np.zeros((I, K), dtype=float)
+    for i in range(I):
+        for t in range(K):
+            prod_term = 1.0
+            for j in range(J):
+                if not observed[i, j]:
+                    continue
+                honest_term = np.exp(l_theta[j]) if A[i, j] == t else 0.0
+                guess_term = np.exp(l_1_minus_theta[j] + l_xi[j, A[i, j]])
+                prod_term *= (honest_term + guess_term)
+            rho[i, t] = np.exp(l_pi[t]) * prod_term
+
+    label_posterior = rho / np.sum(rho, axis=1, keepdims=True)
+
+    return lam, a, b, g, label_posterior, elbo_trace
 ```
 
 ```python
@@ -1754,6 +1837,14 @@ print('Last ELBO increment:',elbo_vb[-1]-elbo_vb[-2])
 plt.plot(elbo_vb)
 plt.gca().set(xlabel='VB iteration', ylabel='ELBO')
 ```
+
+    Last ELBO increment: -2.2737367544323206e-13
+
+    [Text(0.5, 0, 'VB iteration'), Text(0, 0.5, 'ELBO')]
+
+    
+![png](README_files/README_58_2.png)
+    
 
 #### Questions to consider
 
@@ -1772,8 +1863,10 @@ to `label_posterior_vb` and reports the prediction accuracy.
 ```python
 def vb_means(lam, a, b, g):
     """Return posterior means for pi (K,), theta (J,), xi (J,K) from the factors (30)."""
-    # TODO: implement this function.
-    raise NotImplementedError("Task 7")
+    pi_mean = lam / np.sum(lam)
+    theta_mean = a / (a + b)
+    xi_mean = g / np.sum(g, axis=1, keepdims=True)
+    return pi_mean, theta_mean, xi_mean
 ```
 
 ```python
@@ -1781,6 +1874,8 @@ vb_prediction = predict_classes(label_posterior_vb)
 assert vb_prediction.shape == (I,)
 print('VB label accuracy:', np.mean(vb_prediction == T_true))
 ```
+
+    VB label accuracy: 0.8866666666666667
 
 #### Questions to consider
 
@@ -1854,11 +1949,19 @@ pi_mean_vb,theta_mean_vb,xi_mean_vb = vb_means(lam_vb,a_vb,b_vb,g_vb)
 plot_competence(a_vb,b_vb,theta_mean_vb,theta_em,theta_true,title='150 items: VB competence distributions')
 ```
 
+    
+![png](README_files/README_66_0.png)
+    
+
 The blue curves show $q(\theta_j)$ from (30). The vertical lines mark the EM estimates and ground-truth values.
 
 ```python
 plot_guessing(g_vb,xi_mean_vb,xi_em,xi_true,title='150 items: VB guessing distributions')
 ```
+
+    
+![png](README_files/README_68_0.png)
+    
 
 The gray shading shows $q(\boldsymbol\xi_j)$. The black cross marks the ground-truth vector, the red open circle the EM estimate, and the blue dot the VB mean. Gray levels are scaled separately per panel.
 
