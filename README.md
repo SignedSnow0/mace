@@ -336,11 +336,11 @@ print(A[:5])
 ```
 
     First five rows of A (items), with one column per annotator:
-    [[-1  1 -1  1 -1  0 -1  1]
-     [-1  2  2  1 -1  2 -1 -1]
-     [-1  0 -1 -1  0  0  0 -1]
-     [-1  2  2 -1 -1  1 -1  2]
-     [-1 -1 -1  1  2  0  0 -1]]
+    [[ 2 -1  1  0 -1 -1 -1  0]
+     [-1  2  0  1 -1 -1 -1  0]
+     [ 2 -1 -1  2  0 -1  0 -1]
+     [ 2 -1 -1  2 -1  0  0 -1]
+     [-1  1  2 -1  0 -1  2 -1]]
 
     
 ![png](README_files/README_18_1.png)
@@ -367,7 +367,7 @@ mv_prediction, votes = majority_vote(A, K)
 print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.82
+    Majority-vote accuracy: 0.64
 
 #### Questions to consider
 
@@ -1057,8 +1057,8 @@ print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 print('EM label accuracy:', np.mean(em_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.82
-    EM label accuracy: 0.8733333333333333
+    Majority-vote accuracy: 0.64
+    EM label accuracy: 0.9066666666666666
 
 #### Questions to consider
 
@@ -1073,6 +1073,10 @@ voting, ranked by decreasing EM confidence $\max_t p(T_i=t\mid A)$.
 Resolve class ties by the lowest class ID and equal confidence by item index.
 Do not use true labels in selection. Implement select_disagreements;
 the plotting helper and display call are supplied.
+
+```python
+
+```
 
 ```python
 def select_disagreements(label_posterior, majority_prediction, limit=3):
@@ -1141,7 +1145,7 @@ plot_items(confident_disagreements,A,label_posterior_em,theta_em,T_true,label_na
 ```
 
     
-![png](README_files/README_46_0.png)
+![png](README_files/README_47_0.png)
     
 
 The left panel shows each observed annotation $A_{ij}$ at annotator $j$'s fitted competence $\hat\theta_j$. The right panel compares vote proportions with $p(T_i=t\mid A)$. A star marks the true class $T_i$. A marked voting tie means the majority decision followed our lowest-ID convention.
@@ -1838,12 +1842,12 @@ plt.plot(elbo_vb)
 plt.gca().set(xlabel='VB iteration', ylabel='ELBO')
 ```
 
-    Last ELBO increment: -2.2737367544323206e-13
+    Last ELBO increment: 3.410605131648481e-13
 
     [Text(0.5, 0, 'VB iteration'), Text(0, 0.5, 'ELBO')]
 
     
-![png](README_files/README_58_2.png)
+![png](README_files/README_59_2.png)
     
 
 #### Questions to consider
@@ -1875,7 +1879,7 @@ assert vb_prediction.shape == (I,)
 print('VB label accuracy:', np.mean(vb_prediction == T_true))
 ```
 
-    VB label accuracy: 0.8866666666666667
+    VB label accuracy: 0.92
 
 #### Questions to consider
 
@@ -1950,7 +1954,7 @@ plot_competence(a_vb,b_vb,theta_mean_vb,theta_em,theta_true,title='150 items: VB
 ```
 
     
-![png](README_files/README_66_0.png)
+![png](README_files/README_67_0.png)
     
 
 The blue curves show $q(\theta_j)$ from (30). The vertical lines mark the EM estimates and ground-truth values.
@@ -1960,7 +1964,7 @@ plot_guessing(g_vb,xi_mean_vb,xi_em,xi_true,title='150 items: VB guessing distri
 ```
 
     
-![png](README_files/README_68_0.png)
+![png](README_files/README_69_0.png)
     
 
 The gray shading shows $q(\boldsymbol\xi_j)$. The black cross marks the ground-truth vector, the red open circle the EM estimate, and the blue dot the VB mean. Gray levels are scaled separately per panel.
@@ -2057,15 +2061,109 @@ in the fields below. The final distributions are supplied for implementation.
 
 **(a) $p(\boldsymbol\pi\mid A,T,H)$**
 
-*Write your derivation here.*
+Starting from 57 we have
+
+$$
+p(\boldsymbol{\eta}|\mathbf{A},\mathbf{T},\mathbf{H})\propto p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})
+$$
+
+from 24:
+
+$$
+p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})=p(\boldsymbol{\pi})\prod_{j=1}^J p(\theta_j)p(\mathbf{\xi}_j)\prod_{i=1}^I p(T_i|\boldsymbol{\pi})\prod_{(i,j)\in\Omega} p(H_{ij}|\theta_j)p(A_{ij}|T_i,H_{ij},\boldsymbol{\xi}_j)
+$$
+
+since we only want dependency w.r.t $\boldsymbol{\pi}$ we take only the relevant terms:
+
+$$
+p(\boldsymbol{\pi}|\mathbf{A},\mathbf{T},\mathbf{H})=p(\boldsymbol{\pi})\prod_{i=1}^I p(T_i|\boldsymbol{\pi})
+$$
+
+by substituting the equation with the relevant PDFs we get
+
+$$
+p(\boldsymbol{\pi})\prod_{i=1}^I p(T_i|\boldsymbol{\pi})=\text{Dir}(\boldsymbol{\pi};\boldsymbol{\lambda}_0)\prod_{i=1}^I p(T_i|\boldsymbol{\pi})=\frac{\Gamma\left(\sum_t\lambda_{0t}\right)}{\prod_t\Gamma(\lambda_{0t})}\prod_t\pi_t^{\lambda_{0t}-1}\prod_{i=1}^I\prod_t\pi_t^{\delta_{T_i,t}}=\frac{\Gamma\left(\sum_t\lambda_{0t}\right)}{\prod_t\Gamma(\lambda_{0t})}\prod_t\pi_t^{\lambda_{0t}-1+\sum_i\delta_{T_i,t}}=
+$$
+
+$$
+\frac{\Gamma\left(\sum_t\lambda_{0t}+R_t^{\text{samp}}\right)}{\prod_t\Gamma(\lambda_{0t}+R_t^{\text{samp}})}\prod_t\pi_t^{\lambda_{0t}-1+R_t^{\text{samp}}}=\text{Dir}(\boldsymbol{\pi};\boldsymbol{\lambda}_0+\mathbf{R}^{\text{samp}})
+$$
 
 **(b) $p(\theta_j\mid A,T,H)$**
 
-*Write your derivation here.*
+Starting from 57 we have
+
+$$
+p(\boldsymbol{\eta}|\mathbf{A},\mathbf{T},\mathbf{H})\propto p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})
+$$
+
+from 24:
+
+$$
+p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})=p(\boldsymbol{\pi})\prod_{j=1}^J p(\theta_j)p(\boldsymbol{\xi}_j)\prod_{i=1}^I p(T_i|\boldsymbol{\pi})\prod_{(i,j)\in\Omega} p(H_{ij}|\theta_j)p(A_{ij}|T_i,H_{ij},\boldsymbol{\xi}_j)
+$$
+
+since we only want dependency w.r.t $\boldsymbol{\theta_j}$ we take only the relevant terms:
+
+$$
+p(\boldsymbol{\theta_j}|\mathbf{A},\mathbf{T},\mathbf{H})=p(\theta_j)\prod_{i\in\mathcal{I}_j}p(H_{ij}|\theta_j)
+$$
+
+by substituting the equation with the relevant PDFs we get
+
+$$
+p(\theta_j)\prod_{i=1}^Ip(H_{ij}|\theta_j)=\text{Beta}(\theta_j;a_0,b_0)\prod_{i\in\mathcal{I}_j}\text{Bernoulli}(H_{ij};\theta_j)
+$$
+
+$$
+=\frac{\Gamma(a_0+b_0)}{\Gamma(a_0)\Gamma(b_0)}\theta_j^{a_0-1}(1-\theta_j)^{b_0-1}\prod_{i\in\mathcal{I}_j}\theta_j^{H_{ij}}(1-\theta_j)^{1-H_{ij}}
+$$
+
+$$
+=\frac{\Gamma(a_0+b_0)}{\Gamma(a_0)\Gamma(b_0)}\theta_j^{a_0-1}(1-\theta_j)^{b_0-1}\prod_{i\in\mathcal{I}_j}\theta_j^{H_{ij}}(1-\theta_j)^{1-H_{ij}}\propto\theta_j^{a_0-1+\sum H_{ij}}(1-\theta_j)^{b_0-1+\sum(1-H_{ij}}
+$$
+
+$$
+=\frac{\Gamma(a_0+b_0+\mathbf{I}_j)}{\Gamma(a_0+C_j^{\text{gamma}})\Gamma(b_0+I_j-C_j^{\text{samp}})}\theta_j^{a_0-1+\sum H_{ij}}\theta_j^{a_0+C_j^{\text{samp}-1}}(1-\theta_j)^{b_0+I_j-C_j^{\text{samp}}-1}=\text{Beta}(\theta_j;a_0+C_j^{\text{samp}},b_0+I_j-C_j^{\text{samp}})
+$$
 
 **(c) $p(\boldsymbol\xi_j\mid A,T,H)$ and factorization**
 
-*Write your derivation here.*
+Starting from 57 we have
+
+$$
+p(\boldsymbol{\eta}|\mathbf{A},\mathbf{T},\mathbf{H})\propto p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})
+$$
+
+from 24:
+
+$$
+p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})=p(\boldsymbol{\pi})\prod_{j=1}^J p(\theta_j)p(\mathbf{\xi}_j)\prod_{i=1}^I p(T_i|\boldsymbol{\pi})\prod_{(i,j)\in\Omega} p(H_{ij}|\theta_j)p(A_{ij}|T_i,H_{ij},\boldsymbol{\xi}_j)
+$$
+
+since we only want dependency w.r.t $\boldsymbol{\xi}_j$ we take only the relevant terms:
+
+$$
+p(\boldsymbol{\xi}_j|\mathbf{A},\mathbf{T},\mathbf{H})=p(\boldsymbol{\xi}_j)\prod_{i\in\mathcal{I}_j}p(A_{ij}|T_iH_{ij}\boldsymbol{\xi}_j)
+$$
+
+by substituting the equation with the relevant PDFs we get
+
+$$
+p(\boldsymbol{\xi}_j)\prod_{i\in\mathcal{I}_j}p(A_{ij}|T_iH_{ij}\boldsymbol{\xi}_j)=\text{Dir}(\boldsymbol{\xi}_j;\mathbf{g}_0)\prod_{i\in\mathcal{I}_j}p(A_{ij}|T_iH_{ij}\boldsymbol{\xi}_j)
+$$
+
+$$
+=\frac{\Gamma(\sum g_{0a})}{\prod\Gamma(g_{0a})}\prod\xi_{ja}^{g_{0a}-1}\prod_{i\in\mathcal{I}_j}\xi_{j,A_{ij}}^{1-H_{ij}}=\frac{\Gamma(\sum g_{0a})}{\prod\Gamma(g_{0a})}\prod\xi_{ja}^{g_{0a}-1}\prod_{i\in\mathcal{I}_j}\prod_{a=0}^{K-1}\xi_{ja}^{\delta_{A_{ij},a}(1-H_{ij})}
+$$
+
+$$
+=\frac{\Gamma(\sum g_{0a})}{\prod\Gamma(g_{0a})}\prod\xi_{ja}^{g_{0a}-1}\prod_{a=0}^{K-1}\xi_{ja}^{\sum\delta_{A_{ij},a}(1-H_{ij})}=\frac{\Gamma(\sum g_{0a})}{\prod\Gamma(g_{0a})}\prod\xi_{ja}^{g_{0a}-1}\prod_{a=0}^{K-1}\xi_{ja}^{G_{ja}^{\text{samp}}}
+$$
+
+$$
+=\frac{\Gamma(\sum g_{0a}+G_{ja}^{\text{samp}})}{\prod\Gamma(g_{0a}+G_{ja}^{\text{samp}})}\prod\xi_{ja}^{g_{0a}-1+G_{ja}^{\text{samp}}}=\text{Dir}(\boldsymbol{\xi}_j;\mathbf{g}_0+G_j^{\text{samp}})
+$$
 
 ### Task 9 - Implement Gibbs sampling
 
@@ -2078,7 +2176,70 @@ Implement `gibbs_sampling` using (55)-(59) and the notebook generator `rng`. At 
 | `log_joint_trace[s]` | Log joint density at iteration $s$, counting from the start of sampling |
 
 ```python
-def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0,a0,b0,g0,
+import numpy as np
+from scipy.stats import beta as beta_dist, dirichlet
+
+def sample_classes(A, theta, xi, pi):
+    """Draw T from (55); return T and P[i,k] = p(T_i=k | A_i, eta) from (11)."""
+    I, J = A.shape
+    K = pi.shape[0]
+    t = np.zeros(I, dtype=int)
+    P = np.zeros((I, K), dtype=float)
+
+    for i in range(I):
+        p = pi.copy()
+        for j in range(J):
+            if A[i, j] == -1:
+                continue
+            for k in range(K):
+                p[k] *= theta[j] * (A[i, j] == k) + (1 - theta[j]) * xi[j, A[i, j]]
+        P[i] = p / np.sum(p)
+        t[i] = rng.choice(K, p=P[i])
+
+    return t, P
+
+def sample_assessments(A, t, theta, xi):
+    """Draw H_ij | T_i from (12)."""
+    I, J = A.shape
+    h = np.zeros((I, J), dtype=int)
+
+    for i in range(I):
+        for j in range(J):
+            if A[i, j] == -1:
+                continue
+            if A[i, j] == t[i]:
+                denom = theta[j] + (1 - theta[j]) * xi[j, A[i, j]]
+                p1 = theta[j] / denom if denom > 0 else 0.0
+            else:
+                p1 = 0.0
+            h[i, j] = rng.random() < p1
+
+    return h
+
+def log_joint_density(A, t, h, pi, theta, xi, lam0, a0, b0, g0):
+    """ln p(A,T,H,eta) from (24)."""
+    I, J = A.shape
+
+    log_joint = 0.0
+
+    log_joint += dirichlet.logpdf(pi, lam0)
+    for j in range(J):
+        log_joint += beta_dist.logpdf(theta[j], a0, b0)
+        log_joint += dirichlet.logpdf(xi[j], g0)
+
+    for i in range(I):
+        log_joint += np.log(pi[t[i]])
+        for j in range(J):
+            if A[i, j] == -1:
+                continue
+            if h[i, j]:
+                log_joint += np.log(theta[j]) if A[i, j] == t[i] else -np.inf
+            else:
+                log_joint += np.log(1 - theta[j]) + np.log(xi[j, A[i, j]])
+
+    return log_joint
+
+def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0, a0, b0, g0,
                    nsamples=3000, burnin=1000):
     """Sample the Bayesian model using the notebook generator rng.
     Inputs
@@ -2097,8 +2258,61 @@ def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0,a0,b0,g0,
         xi_samples (nsamples,J,K): retained draws of guessing probabilities.
         label_posterior_mean (I,K): estimated class probabilities in (59).
         log_joint_trace (burnin+nsamples,): log joint density (24) at every iteration."""
-    # TODO: implement this function.
-    raise NotImplementedError("Task 9")
+
+    I, J = A.shape
+    K = len(lam0)
+    I_j = (A >= 0).sum(axis=0)
+
+    pi = pi_initial.copy()
+    theta = theta_initial.copy()
+    xi = xi_initial.copy()
+
+    t, _ = sample_classes(A, theta, xi, pi)
+    h = sample_assessments(A, t, theta, xi)
+
+    pi_samples = np.zeros((nsamples, K), dtype=float)
+    theta_samples = np.zeros((nsamples, J), dtype=float)
+    xi_samples = np.zeros((nsamples, J, K), dtype=float)
+    label_sum = np.zeros((I, K), dtype=float)
+    log_joint_trace = np.zeros(nsamples + burnin, dtype=float)
+
+    for s in range(nsamples + burnin):
+        r_samp = np.zeros(K, dtype=int)
+        c_samp = np.zeros(J, dtype=int)
+        g_samp = np.zeros((J, K), dtype=int)
+
+        for k in range(K):
+            for i in range(I):
+                r_samp[k] += (t[i] == k)
+
+        for j in range(J):
+            for i in range(I):
+                if A[i, j] == -1:
+                    continue
+                c_samp[j] += h[i, j]
+                g_samp[j, A[i, j]] += (1 - h[i, j])
+
+        pi = rng.dirichlet(lam0 + r_samp)
+        theta = rng.beta(a0 + c_samp, b0 + I_j - c_samp)
+        for j in range(J):
+            xi[j] = rng.dirichlet(g0 + g_samp[j])
+
+        t, p_t = sample_classes(A, theta, xi, pi)
+        h = sample_assessments(A, t, theta, xi)
+
+        log_joint_trace[s] = log_joint_density(
+            A, t, h, pi, theta, xi, lam0, a0, b0, g0)
+
+        if s >= burnin:
+            pi_samples[s - burnin] = pi
+            theta_samples[s - burnin] = theta
+            xi_samples[s - burnin] = xi
+            label_sum += p_t
+
+    label_posterior_mean = label_sum / nsamples
+
+    return (pi_samples, theta_samples, xi_samples,
+            label_posterior_mean, log_joint_trace)
 ```
 
 ```python
@@ -2122,8 +2336,8 @@ Implement `gibbs_means` below to calculate the means of the retained parameter d
 ```python
 def gibbs_means(pi_samples, theta_samples, xi_samples):
     """Return means of the retained draws for pi (K,), theta (J,), xi (J,K)."""
-    # TODO: implement this function.
-    raise NotImplementedError("Task 10")
+
+    return pi_samples.mean(axis=0), theta_samples.mean(axis=0), xi_samples.mean(axis=0)
 ```
 
 ```python
@@ -2131,6 +2345,8 @@ gibbs_prediction = predict_classes(label_posterior_gs)
 assert gibbs_prediction.shape == (I,)
 print('Gibbs label accuracy:', np.mean(gibbs_prediction == T_true))
 ```
+
+    Gibbs label accuracy: 0.92
 
 #### Questions to consider
 
@@ -2145,6 +2361,12 @@ plt.gca().set(xlabel='Gibbs iteration',ylabel='Log joint density (24)')
 plt.legend()
 ```
 
+    <matplotlib.legend.Legend at 0x1622d6ad010>
+
+    
+![png](README_files/README_83_1.png)
+    
+
 #### Questions to consider
 
 - How is the plotted $\ln p(A,T,H,\eta)$ related to the posterior sampled by Gibbs?
@@ -2157,6 +2379,10 @@ pi_mean_gs,theta_mean_gs,xi_mean_gs = gibbs_means(pi_gs,theta_gs,xi_gs)
 plot_competence(a_vb,b_vb,theta_mean_vb,theta_em,theta_true,theta_gs,'150 items: VB versus Gibbs',sample_mean=theta_mean_gs)
 ```
 
+    
+![png](README_files/README_85_0.png)
+    
+
 The blue curve shows the variational Beta density $q(\theta_j)$
 obtained earlier using VB.
 The orange histogram shows retained draws of $\theta_j$, normalized to unit area. The legend identifies the parameter estimates and ground-truth value.
@@ -2164,6 +2390,10 @@ The orange histogram shows retained draws of $\theta_j$, normalized to unit area
 ```python
 plot_guessing(g_vb,xi_mean_vb,xi_em,xi_true,xi_gs,'150 items: guessing uncertainty, VB and Gibbs',sample_mean=xi_mean_gs)
 ```
+
+    
+![png](README_files/README_87_0.png)
+    
 
 The gray shading shows the variational Dirichlet density
 $q(\boldsymbol\xi_j)$ obtained earlier using VB.
@@ -2216,6 +2446,11 @@ for size in sorted(results):
 grid=np.linspace(.001,.999,350)
 ```
 
+    Items | Majority | EM | VB | Gibbs | last EM increment | last VB increment
+    40 [0.7  0.9  0.95 0.9 ] 1.86e-09 2.84e-14
+    150 [0.64  0.907 0.92  0.92 ] 1.51e-05 3.41e-13
+    600 [0.652 0.915 0.915 0.915] 5.05e-09 0
+
 Compare the four accuracies at each dataset size.
 
 ```python
@@ -2231,6 +2466,10 @@ for col,size in enumerate(sorted(results)):
         ax.set(title=f'{size} items, annotator {j}',xlabel='Competence',ylabel='Density')
 axes[0,0].legend(fontsize=8); plt.tight_layout()
 ```
+
+    
+![png](README_files/README_93_0.png)
+    
 
 Each row follows one annotator across sizes. Compare the VB density, Gibbs histogram, EM estimate, and ground-truth $\theta_j$.
 
@@ -2251,6 +2490,10 @@ for col,size in enumerate(sorted(results)):
 axes[0,0].legend(fontsize=8); plt.tight_layout()
 ```
 
+    
+![png](README_files/README_95_0.png)
+    
+
 Each row describes one annotator's $\boldsymbol\xi_j$. Compare the location and concentration of the VB density and Gibbs cloud.
 
 ```python
@@ -2267,6 +2510,10 @@ for ax,size in zip(axes,sorted(results)):
     ax.set_title(f'True-class distribution: {size} items')
 axes[0].legend(fontsize=8); plt.tight_layout()
 ```
+
+    
+![png](README_files/README_97_0.png)
+    
 
 These panels describe $\boldsymbol\pi$. Compare the distributions over class proportions with the EM estimate and ground-truth vector.
 
