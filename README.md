@@ -336,11 +336,11 @@ print(A[:5])
 ```
 
     First five rows of A (items), with one column per annotator:
-    [[-1  0 -1 -1  2 -1  1  0]
-     [ 1  1 -1 -1 -1  1  2 -1]
-     [-1  1 -1 -1  1 -1  1  2]
-     [-1  2 -1  2  2 -1  2 -1]
-     [ 2 -1  2 -1  2  0 -1 -1]]
+    [[-1  0  0 -1  1  0 -1 -1]
+     [ 1 -1  1 -1  1 -1 -1  1]
+     [ 0  1  0 -1 -1  0 -1 -1]
+     [-1  1 -1  1 -1  1  1 -1]
+     [ 1 -1  0 -1 -1  1 -1  2]]
 
     
 ![png](README_files/README_18_1.png)
@@ -367,7 +367,7 @@ mv_prediction, votes = majority_vote(A, K)
 print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.9133333333333333
+    Majority-vote accuracy: 0.9066666666666666
 
 #### Questions to consider
 
@@ -856,30 +856,30 @@ def e_step(A, pi, theta, xi):
     for i in range(I):
         p_t_a = np.zeros(K, dtype=float)
         for t in range(K):
-            p = pi[t]
+            p = pi[t]  # (11): \pi_t
             for j in range(J):
                 if A[i, j] == -1:
                     continue
-                p_honest = theta[j] if A[i, j] == t else 0.0
-                p_guess = (1 - theta[j]) * xi[j, A[i, j]]
-                p *= p_honest + p_guess
+                p_honest = theta[j] if A[i, j] == t else 0.0  # (11): \theta_j\delta_{A_{ij},t}
+                p_guess = (1 - theta[j]) * xi[j, A[i, j]]  # (11): (1-\theta_j)\xi_{j,A_{ij}}
+                p *= p_honest + p_guess  # (11)
             p_t_a[t] = p
 
-        p_a = np.sum(p_t_a)
-        log_likelihood += np.log(p_a)
+        p_a = np.sum(p_t_a)  # (11): denominator
+        log_likelihood += np.log(p_a)  # (22)
 
-        label_posterior[i] = p_t_a / p_a
+        label_posterior[i] = p_t_a / p_a  # (11)
 
         for j in range(J):
             if A[i, j] == -1:
                 continue
             h_p = 0.0
             for t in range(K):
-                p_honest = theta[j] if A[i, j] == t else 0.0
-                p_guess = (1 - theta[j]) * xi[j, A[i, j]]
-                p_assessment = (p_honest / (p_honest + p_guess)) if (p_honest + p_guess) > 0 else 0.0
-                h_p += label_posterior[i, A[i, j]] * p_assessment
-            assessment_probability[i, j] = h_p
+                p_honest = theta[j] if A[i, j] == t else 0.0  # (12): \theta_j\delta_{A_{ij},t}
+                p_guess = (1 - theta[j]) * xi[j, A[i, j]]  # (12): denominator term
+                p_assessment = (p_honest / (p_honest + p_guess)) if (p_honest + p_guess) > 0 else 0.0  # (12)
+                h_p += label_posterior[i, A[i, j]] * p_assessment  # (15); only t = A_{ij} contributes
+            assessment_probability[i, j] = h_p  # (15)
 
     return label_posterior, assessment_probability, log_likelihood
 ```
@@ -904,31 +904,31 @@ def m_step(A, label_posterior, assessment_probability, theta_previous, xi_previo
 
     pi_n = np.zeros(K, dtype=float)
     for t in range(K):
-        R_t = 0.0
+        R_t = 0.0  # (18): R_t
         for i in range(I):
-            R_t += label_posterior[i, t]
-        pi_n[t] = R_t / I
+            R_t += label_posterior[i, t]  # (18)
+        pi_n[t] = R_t / I  # (21)
 
     theta_n = np.zeros(J, dtype=float)
     xi_n = np.zeros((J, K), dtype=float)
 
     for j in range(J):
-        I_j = 0
-        C_j = 0.0
-        G_j = np.zeros(K, dtype=float)
+        I_j = 0  # (19)/(21): observed count I_j
+        C_j = 0.0  # (18): C_j
+        G_j = np.zeros(K, dtype=float)  # (18): G_{ja}
 
         for i in range(I):
             if A[i, j] == -1:
                 continue
             I_j += 1
-            C_j += assessment_probability[i, j]
-            G_j[A[i, j]] += (1 - assessment_probability[i, j])
+            C_j += assessment_probability[i, j]  # (18)
+            G_j[A[i, j]] += (1 - assessment_probability[i, j])  # (18)
 
-        theta_n[j] = (C_j / I_j) if I_j > 0 else theta_previous[j]
+        theta_n[j] = (C_j / I_j) if I_j > 0 else theta_previous[j]  # (21)
 
-        sum_G = np.sum(G_j)
+        sum_G = np.sum(G_j)  # (19): \sum_b G_{jb} = I_j - C_j
         if sum_G > 0:
-            xi_n[j] = G_j / sum_G
+            xi_n[j] = G_j / sum_G  # (21)
         else:
             xi_n[j] = xi_previous[j].copy()
 
@@ -1057,8 +1057,8 @@ print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 print('EM label accuracy:', np.mean(em_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.9133333333333333
-    EM label accuracy: 0.9466666666666667
+    Majority-vote accuracy: 0.9066666666666666
+    EM label accuracy: 0.9533333333333334
 
 #### Questions to consider
 
@@ -1753,13 +1753,13 @@ def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
     prior_beta = np.array([a0, b0], dtype=float)
 
     for it in range(niters):
-        l_pi = digamma(lam) - digamma(np.sum(lam))
-        l_theta = digamma(a) - digamma(a + b)
-        l_1_minus_theta = digamma(b) - digamma(a + b)
-        l_xi = digamma(g) - digamma(np.sum(g, axis=1, keepdims=True))
+        l_pi = digamma(lam) - digamma(np.sum(lam))  # (31)
+        l_theta = digamma(a) - digamma(a + b)  # (31)
+        l_1_minus_theta = digamma(b) - digamma(a + b)  # (31)
+        l_xi = digamma(g) - digamma(np.sum(g, axis=1, keepdims=True))  # (31)
 
-        rho = np.zeros((I, K), dtype=float)
-        q_honest_given_t = np.zeros((I, J, K), dtype=float)
+        rho = np.zeros((I, K), dtype=float)  # (32): \rho_{it}
+        q_honest_given_t = np.zeros((I, J, K), dtype=float)  # (33)
 
         for i in range(I):
             for t in range(K):
@@ -1768,51 +1768,52 @@ def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
                     if not observed[i, j]:
                         continue
 
-                    honest_term = np.exp(l_theta[j]) if A[i, j] == t else 0.0
-                    guess_term = np.exp(l_1_minus_theta[j] + l_xi[j, A[i, j]])
+                    honest_term = np.exp(l_theta[j]) if A[i, j] == t else 0.0  # (32): e^{\ell^\theta_j}\delta_{A_{ij},t}
+                    guess_term = np.exp(l_1_minus_theta[j] + l_xi[j, A[i, j]])  # (32): e^{\ell^{1-\theta}_j+\ell^\xi_{j,A_{ij}}}
                     denom = honest_term + guess_term
 
                     prod_term *= denom
-                    q_honest_given_t[i, j, t] = honest_term / denom
+                    q_honest_given_t[i, j, t] = honest_term / denom  # (33)
 
-                rho[i, t] = np.exp(l_pi[t]) * prod_term
+                rho[i, t] = np.exp(l_pi[t]) * prod_term  # (32)
 
-        q_t = rho / np.sum(rho, axis=1, keepdims=True)
+        q_t = rho / np.sum(rho, axis=1, keepdims=True)  # (32)
 
         q_honest = np.zeros((I, J), dtype=float)
         for i in range(I):
             for j in range(J):
                 if observed[i, j]:
-                    q_honest[i, j] = np.sum(q_t[i] * q_honest_given_t[i, j])
+                    q_honest[i, j] = np.sum(q_t[i] * q_honest_given_t[i, j])  # (34)
 
-        dkl_pi = dirichlet_kl(lam, lam0)
+        dkl_pi = dirichlet_kl(lam, lam0)  # (35): KL(q(π)||p(π))
         dkl_theta = 0.0
         dkl_xi = 0.0
         for j in range(J):
-            dkl_theta += dirichlet_kl(np.array([a[j], b[j]]), prior_beta)
-            dkl_xi += dirichlet_kl(g[j], g0)
+            dkl_theta += dirichlet_kl(np.array([a[j], b[j]]), prior_beta)  # (35): KL(q(θ_j)||p(θ_j))
+            dkl_xi += dirichlet_kl(g[j], g0)  # (35): KL(q(ξ_j)||p(ξ_j))
 
-        elbo_trace[it] = np.sum(np.log(np.sum(rho, axis=1))) - dkl_pi - dkl_theta - dkl_xi
+        elbo_trace[it] = np.sum(np.log(np.sum(rho, axis=1))) - dkl_pi - dkl_theta - dkl_xi  # (35)
 
-        R = np.sum(q_t, axis=0)
-        C = np.sum(q_honest, axis=0)
+        R = np.sum(q_t, axis=0)  # (36)
+        C = np.sum(q_honest, axis=0)  # (36)
 
-        G = np.zeros((J, K), dtype=float)
+        G = np.zeros((J, K), dtype=float)  # (36)
         for j in range(J):
             for k in range(K):
-                G[j, k] = np.sum((1.0 - q_honest[:, j]) * (A[:, j] == k))
+                G[j, k] = np.sum((1.0 - q_honest[:, j]) * (A[:, j] == k))  # (36)
 
-        lam = lam0 + R
-        a = a0 + C
-        b = b0 + np.sum(G, axis=1)
-        g = g0 + G
+        lam = lam0 + R  # (37)
+        a = a0 + C  # (37)
+        b = b0 + np.sum(G, axis=1)  # (37), using (19)
+        g = g0 + G  # (37)
 
+    # Recompute (31) and (32) at the final variational parameters.
     l_pi = digamma(lam) - digamma(np.sum(lam))
     l_theta = digamma(a) - digamma(a + b)
     l_1_minus_theta = digamma(b) - digamma(a + b)
     l_xi = digamma(g) - digamma(np.sum(g, axis=1, keepdims=True))
 
-    rho = np.zeros((I, K), dtype=float)
+    rho = np.zeros((I, K), dtype=float)  # (32)
     for i in range(I):
         for t in range(K):
             prod_term = 1.0
@@ -1824,7 +1825,7 @@ def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
                 prod_term *= (honest_term + guess_term)
             rho[i, t] = np.exp(l_pi[t]) * prod_term
 
-    label_posterior = rho / np.sum(rho, axis=1, keepdims=True)
+    label_posterior = rho / np.sum(rho, axis=1, keepdims=True)  # (32)
 
     return lam, a, b, g, label_posterior, elbo_trace
 ```
@@ -1842,7 +1843,7 @@ plt.plot(elbo_vb)
 plt.gca().set(xlabel='VB iteration', ylabel='ELBO')
 ```
 
-    Last ELBO increment: 4.547473508864641e-13
+    Last ELBO increment: -4.547473508864641e-13
 
     [Text(0.5, 0, 'VB iteration'), Text(0, 0.5, 'ELBO')]
 
@@ -1867,9 +1868,9 @@ to `label_posterior_vb` and reports the prediction accuracy.
 ```python
 def vb_means(lam, a, b, g):
     """Return posterior means for pi (K,), theta (J,), xi (J,K) from the factors (30)."""
-    pi_mean = lam / np.sum(lam)
-    theta_mean = a / (a + b)
-    xi_mean = g / np.sum(g, axis=1, keepdims=True)
+    pi_mean = lam / np.sum(lam)  # (30): E[π_t] = λ_t/Σ_b λ_b
+    theta_mean = a / (a + b)  # (30): E[θ_j] = a_j/(a_j+b_j)
+    xi_mean = g / np.sum(g, axis=1, keepdims=True)  # (30): E[ξ_ja] = g_ja/Σ_b g_jb
     return pi_mean, theta_mean, xi_mean
 ```
 
@@ -1879,7 +1880,7 @@ assert vb_prediction.shape == (I,)
 print('VB label accuracy:', np.mean(vb_prediction == T_true))
 ```
 
-    VB label accuracy: 0.94
+    VB label accuracy: 0.9533333333333334
 
 #### Questions to consider
 
@@ -2191,14 +2192,14 @@ def sample_classes(A, theta, xi, pi):
     P = np.zeros((I, K), dtype=float)
 
     for i in range(I):
-        p = pi.copy()
+        p = pi.copy()  # (11): numerator \pi_t
         for j in range(J):
             if A[i, j] == -1:
                 continue
             for k in range(K):
-                p[k] *= theta[j] * (A[i, j] == k) + (1 - theta[j]) * xi[j, A[i, j]]
-        P[i] = p / np.sum(p)
-        t[i] = rng.choice(K, p=P[i])
+                p[k] *= theta[j] * (A[i, j] == k) + (1 - theta[j]) * xi[j, A[i, j]]  # (11): \theta_j\delta_{A_{ij},k}+(1-\theta_j)\xi_{j,A_{ij}}
+        P[i] = p / np.sum(p)  # (11)
+        t[i] = rng.choice(K, p=P[i])  # (55)
 
     return t, P
 
@@ -2212,11 +2213,11 @@ def sample_assessments(A, t, theta, xi):
             if A[i, j] == -1:
                 continue
             if A[i, j] == t[i]:
-                denom = theta[j] + (1 - theta[j]) * xi[j, A[i, j]]
-                p1 = theta[j] / denom if denom > 0 else 0.0
+                denom = theta[j] + (1 - theta[j]) * xi[j, A[i, j]]  # (12): denominator
+                p1 = theta[j] / denom if denom > 0 else 0.0  # (12)
             else:
                 p1 = 0.0
-            h[i, j] = rng.random() < p1
+            h[i, j] = rng.random() < p1  # (55)
 
     return h
 
@@ -2226,20 +2227,22 @@ def log_joint_density(A, t, h, pi, theta, xi, lam0, a0, b0, g0):
 
     log_joint = 0.0
 
-    log_joint += dirichlet.logpdf(pi, lam0)
+    # (23)-(24): prior factors p(\pi), p(\theta_j), p(\xi_j)
+    log_joint += dirichlet.logpdf(pi, lam0)  # (23)
     for j in range(J):
-        log_joint += beta_dist.logpdf(theta[j], a0, b0)
-        log_joint += dirichlet.logpdf(xi[j], g0)
+        log_joint += beta_dist.logpdf(theta[j], a0, b0)  # (23)
+        log_joint += dirichlet.logpdf(xi[j], g0)  # (23)
 
+    # (24): likelihood factors p(T_i|\pi), p(H_ij|\theta_j), p(A_ij|T_i,H_ij,\xi_j)
     for i in range(I):
-        log_joint += np.log(pi[t[i]])
+        log_joint += np.log(pi[t[i]])  # (1)
         for j in range(J):
             if A[i, j] == -1:
                 continue
             if h[i, j]:
-                log_joint += np.log(theta[j]) if A[i, j] == t[i] else -np.inf
+                log_joint += np.log(theta[j]) if A[i, j] == t[i] else -np.inf  # (2), (4)
             else:
-                log_joint += np.log(1 - theta[j]) + np.log(xi[j, A[i, j]])
+                log_joint += np.log(1 - theta[j]) + np.log(xi[j, A[i, j]])  # (2), (3)
 
     return log_joint
 
@@ -2265,14 +2268,14 @@ def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0, a0, b0, g0,
 
     I, J = A.shape
     K = len(lam0)
-    I_j = (A >= 0).sum(axis=0)
+    I_j = (A >= 0).sum(axis=0)  # (58): observed count I_j
 
     pi = pi_initial.copy()
     theta = theta_initial.copy()
     xi = xi_initial.copy()
 
-    t, _ = sample_classes(A, theta, xi, pi)
-    h = sample_assessments(A, t, theta, xi)
+    t, _ = sample_classes(A, theta, xi, pi)  # (55): draw T
+    h = sample_assessments(A, t, theta, xi)  # (55): draw H | T
 
     pi_samples = np.zeros((nsamples, K), dtype=float)
     theta_samples = np.zeros((nsamples, J), dtype=float)
@@ -2281,10 +2284,11 @@ def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0, a0, b0, g0,
     log_joint_trace = np.zeros(nsamples + burnin, dtype=float)
 
     for s in range(nsamples + burnin):
-        r_samp = np.zeros(K, dtype=int)
-        c_samp = np.zeros(J, dtype=int)
-        g_samp = np.zeros((J, K), dtype=int)
+        r_samp = np.zeros(K, dtype=int)  # (56): R^samp
+        c_samp = np.zeros(J, dtype=int)  # (56): C^samp
+        g_samp = np.zeros((J, K), dtype=int)  # (56): G^samp
 
+        # (56): sampled counts from the current T, H
         for k in range(K):
             for i in range(I):
                 r_samp[k] += (t[i] == k)
@@ -2296,24 +2300,24 @@ def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0, a0, b0, g0,
                 c_samp[j] += h[i, j]
                 g_samp[j, A[i, j]] += (1 - h[i, j])
 
-        pi = rng.dirichlet(lam0 + r_samp)
-        theta = rng.beta(a0 + c_samp, b0 + I_j - c_samp)
+        pi = rng.dirichlet(lam0 + r_samp)  # (58): p(π|A,T,H)
+        theta = rng.beta(a0 + c_samp, b0 + I_j - c_samp)  # (58): p(θ_j|A,T,H)
         for j in range(J):
-            xi[j] = rng.dirichlet(g0 + g_samp[j])
+            xi[j] = rng.dirichlet(g0 + g_samp[j])  # (58): p(ξ_j|A,T,H)
 
-        t, p_t = sample_classes(A, theta, xi, pi)
-        h = sample_assessments(A, t, theta, xi)
+        t, p_t = sample_classes(A, theta, xi, pi)  # (55): refresh T
+        h = sample_assessments(A, t, theta, xi)  # (55): refresh H
 
-        log_joint_trace[s] = log_joint_density(
+        log_joint_trace[s] = log_joint_density(  # (24)
             A, t, h, pi, theta, xi, lam0, a0, b0, g0)
 
         if s >= burnin:
             pi_samples[s - burnin] = pi
             theta_samples[s - burnin] = theta
             xi_samples[s - burnin] = xi
-            label_sum += p_t
+            label_sum += p_t  # (59): accumulate p(T_i=t|A,η^(ℓ))
 
-    label_posterior_mean = label_sum / nsamples
+    label_posterior_mean = label_sum / nsamples  # (59)
 
     return (pi_samples, theta_samples, xi_samples,
             label_posterior_mean, log_joint_trace)
@@ -2341,6 +2345,7 @@ Implement `gibbs_means` below to calculate the means of the retained parameter d
 def gibbs_means(pi_samples, theta_samples, xi_samples):
     """Return means of the retained draws for pi (K,), theta (J,), xi (J,K)."""
 
+    # Posterior means from the retained draws of the conditionals in (58).
     return pi_samples.mean(axis=0), theta_samples.mean(axis=0), xi_samples.mean(axis=0)
 ```
 
@@ -2365,7 +2370,7 @@ plt.gca().set(xlabel='Gibbs iteration',ylabel='Log joint density (24)')
 plt.legend()
 ```
 
-    <matplotlib.legend.Legend at 0x7f64f21ff8c0>
+    <matplotlib.legend.Legend at 0x7fcec91286e0>
 
     
 ![png](README_files/README_83_1.png)
@@ -2451,9 +2456,9 @@ grid=np.linspace(.001,.999,350)
 ```
 
     Items | Majority | EM | VB | Gibbs | last EM increment | last VB increment
-    40 [0.95  0.975 1.    1.   ] 1.63e-05 0
-    150 [0.913 0.947 0.94  0.947] 5.77e-11 4.55e-13
-    600 [0.907 0.958 0.958 0.958] 1.9e-07 4.55e-13
+    40 [0.825 0.9   0.9   0.925] 1.2e-09 0
+    150 [0.907 0.953 0.953 0.947] 5.72e-06 -4.55e-13
+    600 [0.9   0.952 0.95  0.95 ] -9.09e-13 -4.55e-13
 
 Compare the four accuracies at each dataset size.
 
