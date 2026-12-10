@@ -336,11 +336,11 @@ print(A[:5])
 ```
 
     First five rows of A (items), with one column per annotator:
-    [[ 2 -1  1  0 -1 -1 -1  0]
-     [-1  2  0  1 -1 -1 -1  0]
-     [ 2 -1 -1  2  0 -1  0 -1]
-     [ 2 -1 -1  2 -1  0  0 -1]
-     [-1  1  2 -1  0 -1  2 -1]]
+    [[-1  0 -1 -1  2 -1  1  0]
+     [ 1  1 -1 -1 -1  1  2 -1]
+     [-1  1 -1 -1  1 -1  1  2]
+     [-1  2 -1  2  2 -1  2 -1]
+     [ 2 -1  2 -1  2  0 -1 -1]]
 
     
 ![png](README_files/README_18_1.png)
@@ -367,7 +367,7 @@ mv_prediction, votes = majority_vote(A, K)
 print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.64
+    Majority-vote accuracy: 0.9133333333333333
 
 #### Questions to consider
 
@@ -1057,8 +1057,8 @@ print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 print('EM label accuracy:', np.mean(em_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.64
-    EM label accuracy: 0.9066666666666666
+    Majority-vote accuracy: 0.9133333333333333
+    EM label accuracy: 0.9466666666666667
 
 #### Questions to consider
 
@@ -1842,7 +1842,7 @@ plt.plot(elbo_vb)
 plt.gca().set(xlabel='VB iteration', ylabel='ELBO')
 ```
 
-    Last ELBO increment: 3.410605131648481e-13
+    Last ELBO increment: 4.547473508864641e-13
 
     [Text(0.5, 0, 'VB iteration'), Text(0, 0.5, 'ELBO')]
 
@@ -1879,7 +1879,7 @@ assert vb_prediction.shape == (I,)
 print('VB label accuracy:', np.mean(vb_prediction == T_true))
 ```
 
-    VB label accuracy: 0.92
+    VB label accuracy: 0.94
 
 #### Questions to consider
 
@@ -2124,7 +2124,11 @@ $$
 $$
 
 $$
-=\frac{\Gamma(a_0+b_0+\mathbf{I}_j)}{\Gamma(a_0+C_j^{\text{gamma}})\Gamma(b_0+I_j-C_j^{\text{samp}})}\theta_j^{a_0-1+\sum H_{ij}}\theta_j^{a_0+C_j^{\text{samp}-1}}(1-\theta_j)^{b_0+I_j-C_j^{\text{samp}}-1}=\text{Beta}(\theta_j;a_0+C_j^{\text{samp}},b_0+I_j-C_j^{\text{samp}})
+=\frac{\Gamma(a_0+b_0+\mathbf{I}_j)}{\Gamma(a_0+C_j^{\text{gamma}})\Gamma(b_0+I_j-C_j^{\text{samp}})}\theta_j^{a_0-1+\sum H_{ij}}\theta_j^{a_0+C_j^{\text{samp}-1}}(1-\theta_j)^{b_0+I_j-C_j^{\text{samp}}-1}
+$$
+
+$$
+=\text{Beta}(\theta_j;a_0+C_j^{\text{samp}},b_0+I_j-C_j^{\text{samp}})
 $$
 
 **(c) $p(\boldsymbol\xi_j\mid A,T,H)$ and factorization**
@@ -2346,7 +2350,7 @@ assert gibbs_prediction.shape == (I,)
 print('Gibbs label accuracy:', np.mean(gibbs_prediction == T_true))
 ```
 
-    Gibbs label accuracy: 0.92
+    Gibbs label accuracy: 0.9466666666666667
 
 #### Questions to consider
 
@@ -2361,7 +2365,7 @@ plt.gca().set(xlabel='Gibbs iteration',ylabel='Log joint density (24)')
 plt.legend()
 ```
 
-    <matplotlib.legend.Legend at 0x1622d6ad010>
+    <matplotlib.legend.Legend at 0x7f64f21ff8c0>
 
     
 ![png](README_files/README_83_1.png)
@@ -2447,9 +2451,9 @@ grid=np.linspace(.001,.999,350)
 ```
 
     Items | Majority | EM | VB | Gibbs | last EM increment | last VB increment
-    40 [0.7  0.9  0.95 0.9 ] 1.86e-09 2.84e-14
-    150 [0.64  0.907 0.92  0.92 ] 1.51e-05 3.41e-13
-    600 [0.652 0.915 0.915 0.915] 5.05e-09 0
+    40 [0.95  0.975 1.    1.   ] 1.63e-05 0
+    150 [0.913 0.947 0.94  0.947] 5.77e-11 4.55e-13
+    600 [0.907 0.958 0.958 0.958] 1.9e-07 4.55e-13
 
 Compare the four accuracies at each dataset size.
 
