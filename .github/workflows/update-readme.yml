@@ -38,6 +38,19 @@ jobs:
 
           text = re.sub(r"\$\$(.*?)\$\$", format_block_math, text, flags=re.DOTALL)
 
+          # 3. GitHub treats a bare * inside math as emphasis and rewrites it
+          #    (e.g. q^* becomes q^_), which KaTeX then rejects with
+          #    "Missing open brace for superscript". Use \ast instead.
+          math_spans = re.findall(r"\$\$(.*?)\$\$|\$([^$\n]+?)\$", text, flags=re.DOTALL)
+          bad_math = [
+              span for block, inline in math_spans for span in [block or inline] if "*" in span
+          ]
+          if bad_math:
+              raise SystemExit(
+                  "Bare * found inside math; use \\ast (e.g. q^{\\ast}) instead:\n\n"
+                  + "\n\n".join(bad_math)
+              )
+
           # Clean up excessive blank lines
           text = re.sub(r"\n{3,}", "\n\n", text)
 

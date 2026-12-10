@@ -1232,8 +1232,8 @@ $\mathrm{KL}\bigl(q(T,H)q(\eta)\Vert p(T,H,\eta\mid A)\bigr)$. For these two blo
 
 $$
 \begin{aligned}
-\ln q^*(T,H)&=\mathbb E_{q(\eta)}[\ln p(A,T,H,\eta)]+\mathrm{const},\\
-\ln q^*(\eta)&=\mathbb E_{q(T,H)}[\ln p(A,T,H,\eta)]+\mathrm{const}.
+\ln q^{\ast}(T,H)&=\mathbb E_{q(\eta)}[\ln p(A,T,H,\eta)]+\mathrm{const},\\
+\ln q^{\ast}(\eta)&=\mathbb E_{q(T,H)}[\ln p(A,T,H,\eta)]+\mathrm{const}.
 \end{aligned}\tag{28}
 $$
 
@@ -1378,7 +1378,7 @@ Repeat steps 1-5.
 Starting from the mean-field update for $q(\eta)$ in (28),
 
 $$
-\ln q^*(\eta)
+\ln q^{\ast}(\eta)
 =\sum_T\sum_Hq(T,H)\ln p(A,T,H,\eta)+\mathrm{const},\tag{38}
 $$
 
@@ -1386,7 +1386,7 @@ we substitute $p(A,T,H,\eta)$ from (24) and take local marginals as in (14):
 
 $$
 \begin{aligned}
-\ln q^*(\eta)
+\ln q^{\ast}(\eta)
 &=\ln p(\eta)+\sum_i\sum_tq(T_i=t)\ln p(T_i=t\mid\boldsymbol\pi)\\
 &\quad+\sum_{(i,j)\in\Omega}\sum_hq(H_{ij}=h)\ln p(H_{ij}=h\mid\theta_j)\\
 &\quad+\sum_{(i,j)\in\Omega}\sum_t\sum_hq(T_i=t,H_{ij}=h)
@@ -1402,7 +1402,7 @@ $\ln p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j)$, gives
 
 $$
 \begin{aligned}
-\ln q^*(\eta)
+\ln q^{\ast}(\eta)
 &=\ln p(\boldsymbol\pi)
 +\sum_j\left[\ln p(\theta_j)+\ln p(\boldsymbol\xi_j)\right]\\
 &\quad+\sum_i\sum_tq(T_i=t)\ln\pi_t\\
@@ -1442,7 +1442,7 @@ into (40) gives
 
 $$
 \begin{aligned}
-\ln q^*(\eta)
+\ln q^{\ast}(\eta)
 &=\sum_t(\lambda_{0t}+R_t-1)\ln\pi_t\\
 &\quad+\sum_j\Big[
 (a_0+C_j-1)\ln\theta_j
@@ -1456,20 +1456,20 @@ $$
 Grouping the terms in (42) involving each parameter gives
 
 $$
-q^*(\eta)=q^*(\boldsymbol\pi)
-\prod_jq^*(\theta_j)q^*(\boldsymbol\xi_j),\tag{43}
+q^{\ast}(\eta)=q^{\ast}(\boldsymbol\pi)
+\prod_jq^{\ast}(\theta_j)q^{\ast}(\boldsymbol\xi_j),\tag{43}
 $$
 
 where
 
 $$
 \begin{aligned}
-\ln q^*(\boldsymbol\pi)
+\ln q^{\ast}(\boldsymbol\pi)
 &=\sum_t(\lambda_{0t}+R_t-1)\ln\pi_t+\mathrm{const},\\
-\ln q^*(\theta_j)
+\ln q^{\ast}(\theta_j)
 &=(a_0+C_j-1)\ln\theta_j
  +(b_0+I_j-C_j-1)\ln(1-\theta_j)+\mathrm{const},\\
-\ln q^*(\boldsymbol\xi_j)
+\ln q^{\ast}(\boldsymbol\xi_j)
 &=\sum_a(g_{0a}+G_{ja}-1)\ln\xi_{ja}+\mathrm{const}.
 \end{aligned}\tag{44}
 $$
@@ -1491,7 +1491,7 @@ over those parameters.
 The mean-field update (28) for $q(T,H)$ is
 
 $$
-\ln q^*(T,H)
+\ln q^{\ast}(T,H)
 =\int q(\eta)\ln p(A,T,H,\eta)\,d\eta+\mathrm{const}.
 \tag{45}
 $$
@@ -1502,7 +1502,7 @@ $p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j)$ from (1)-(4), gives
 
 $$
 \begin{aligned}
-\ln q^*(T,H)
+\ln q^{\ast}(T,H)
 &=\mathbb E_{q(\eta)}[\ln p(A,T,H,\eta)]+\mathrm{const}\\
 &=\mathbb E_{q(\eta)}[\ln p(A,T,H\mid\eta)]+\mathrm{const}\\
 &=\sum_i\mathbb E_{q(\boldsymbol\pi)}[\ln\pi_{T_i}]\\
@@ -1543,7 +1543,7 @@ Let $\boldsymbol H_i=(H_{ij})_{j\in\mathcal J_i}$. Each summand in
 giving the induced factorization
 
 $$
-q^*(T,H)=\prod_i q^*(T_i,\boldsymbol H_i).
+q^{\ast}(T,H)=\prod_i q^{\ast}(T_i,\boldsymbol H_i).
 $$
 
 Substituting (47) into (46), expressing the expected logarithms
@@ -1552,7 +1552,7 @@ and $\ell^\xi_{ja}$ from (31), and exponentiating gives, for one item,
 
 $$
 \begin{aligned}
-q^*(T_i,\boldsymbol H_i)
+q^{\ast}(T_i,\boldsymbol H_i)
 &\propto \exp(\ell^\pi_{T_i})\prod_{j\in\mathcal J_i}
 \left[\exp(\ell^\theta_j)\delta_{A_{ij},T_i}\right]^{H_{ij}}
 \left[\exp(\ell^{1-\theta}_j+\ell^\xi_{j,A_{ij}})\right]^{1-H_{ij}}.
@@ -1569,7 +1569,7 @@ $\exp(\ell^{1-\theta}_j+\ell^\xi_{j,A_{ij}})$.
 Normalizing these two weights gives
 
 $$
-q^*(H_{ij}=1\mid T_i=t)
+q^{\ast}(H_{ij}=1\mid T_i=t)
 =
 \frac{\exp(\ell^\theta_j)\delta_{A_{ij},t}}
 {\exp(\ell^\theta_j)\delta_{A_{ij},t}
@@ -1582,7 +1582,7 @@ Substituting into (48) gives
 
 $$
 \begin{aligned}
-q^*(T_i=t,\boldsymbol H_i)
+q^{\ast}(T_i=t,\boldsymbol H_i)
 &\propto
 \underbrace{
 \exp(\ell^\pi_t)
@@ -1591,22 +1591,22 @@ q^*(T_i=t,\boldsymbol H_i)
 \exp(\ell^\theta_j)\delta_{A_{ij},t}
 +\exp(\ell^{1-\theta}_j+\ell^\xi_{j,A_{ij}})
 \right]
-}_{\rho_{it}\,\propto\,q^*(T_i=t)}
-\prod_{j\in\mathcal J_i}q^*(H_{ij}\mid T_i=t).
+}_{\rho_{it}\,\propto\,q^{\ast}(T_i=t)}
+\prod_{j\in\mathcal J_i}q^{\ast}(H_{ij}\mid T_i=t).
 \end{aligned}
 \tag{49}
 $$
 
 Each conditional factor sums to one over $H_{ij}$, so summing
-(49) over $\boldsymbol H_i$ leaves $q^*(T_i=t)\propto\rho_{it}$.
+(49) over $\boldsymbol H_i$ leaves $q^{\ast}(T_i=t)\propto\rho_{it}$.
 Normalizing over $t$ gives
 
 $$
-q^*(T_i=t)=\frac{\rho_{it}}{\sum_{b=0}^{K-1}\rho_{ib}}.
+q^{\ast}(T_i=t)=\frac{\rho_{it}}{\sum_{b=0}^{K-1}\rho_{ib}}.
 $$
 
-Calculate $q^*(H_{ij}=1)$ using the marginalization in (34), then
-use $q^*(T_i=t)$ and $q^*(H_{ij}=1)$ in (36) to obtain
+Calculate $q^{\ast}(H_{ij}=1)$ using the marginalization in (34), then
+use $q^{\ast}(T_i=t)$ and $q^{\ast}(H_{ij}=1)$ in (36) to obtain
 $R_t,C_j,G_{ja}$ for the next update of $q(\eta)$.
 
 </div>
@@ -1636,7 +1636,7 @@ $$
 Since $q(T,H)=\prod_iq(T_i,\boldsymbol H_i)$, the normalization
 constant for the complete distribution is $\prod_i\sum_t\rho_{it}$.
 
-The update (46) gives $\ln q^*(T,H)$ as
+The update (46) gives $\ln q^{\ast}(T,H)$ as
 $\mathbb E_{q(\eta)}[\ln p(A,T,H\mid\eta)]$ plus a constant.
 Subtracting the log normalization constant gives the normalized
 distribution. Therefore, immediately after the update,
