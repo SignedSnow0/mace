@@ -336,11 +336,11 @@ print(A[:5])
 ```
 
     First five rows of A (items), with one column per annotator:
-    [[-1  0  0 -1  1  0 -1 -1]
-     [ 1 -1  1 -1  1 -1 -1  1]
-     [ 0  1  0 -1 -1  0 -1 -1]
-     [-1  1 -1  1 -1  1  1 -1]
-     [ 1 -1  0 -1 -1  1 -1  2]]
+    [[ 1  0 -1  2 -1  0 -1 -1]
+     [-1 -1  1  1  1 -1  2 -1]
+     [ 0  0  0  0 -1 -1 -1 -1]
+     [ 1 -1 -1  0 -1  1  0 -1]
+     [ 1  1 -1 -1  0 -1 -1  0]]
 
     
 ![png](README_files/README_18_1.png)
@@ -367,7 +367,7 @@ mv_prediction, votes = majority_vote(A, K)
 print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.9066666666666666
+    Majority-vote accuracy: 0.88
 
 #### Questions to consider
 
@@ -1057,7 +1057,7 @@ print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 print('EM label accuracy:', np.mean(em_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.9066666666666666
+    Majority-vote accuracy: 0.88
     EM label accuracy: 0.9533333333333334
 
 #### Questions to consider
@@ -1073,10 +1073,6 @@ voting, ranked by decreasing EM confidence $\max_t p(T_i=t\mid A)$.
 Resolve class ties by the lowest class ID and equal confidence by item index.
 Do not use true labels in selection. Implement select_disagreements;
 the plotting helper and display call are supplied.
-
-```python
-
-```
 
 ```python
 def select_disagreements(label_posterior, majority_prediction, limit=3):
@@ -1145,7 +1141,7 @@ plot_items(confident_disagreements,A,label_posterior_em,theta_em,T_true,label_na
 ```
 
     
-![png](README_files/README_47_0.png)
+![png](README_files/README_46_0.png)
     
 
 The left panel shows each observed annotation $A_{ij}$ at annotator $j$'s fitted competence $\hat\theta_j$. The right panel compares vote proportions with $p(T_i=t\mid A)$. A star marks the true class $T_i$. A marked voting tie means the majority decision followed our lowest-ID convention.
@@ -1843,12 +1839,12 @@ plt.plot(elbo_vb)
 plt.gca().set(xlabel='VB iteration', ylabel='ELBO')
 ```
 
-    Last ELBO increment: -4.547473508864641e-13
+    Last ELBO increment: 2.2737367544323206e-13
 
     [Text(0.5, 0, 'VB iteration'), Text(0, 0.5, 'ELBO')]
 
     
-![png](README_files/README_59_2.png)
+![png](README_files/README_58_2.png)
     
 
 #### Questions to consider
@@ -1880,7 +1876,7 @@ assert vb_prediction.shape == (I,)
 print('VB label accuracy:', np.mean(vb_prediction == T_true))
 ```
 
-    VB label accuracy: 0.9533333333333334
+    VB label accuracy: 0.9466666666666667
 
 #### Questions to consider
 
@@ -1955,7 +1951,7 @@ plot_competence(a_vb,b_vb,theta_mean_vb,theta_em,theta_true,title='150 items: VB
 ```
 
     
-![png](README_files/README_67_0.png)
+![png](README_files/README_66_0.png)
     
 
 The blue curves show $q(\theta_j)$ from (30). The vertical lines mark the EM estimates and ground-truth values.
@@ -1965,7 +1961,7 @@ plot_guessing(g_vb,xi_mean_vb,xi_em,xi_true,title='150 items: VB guessing distri
 ```
 
     
-![png](README_files/README_69_0.png)
+![png](README_files/README_68_0.png)
     
 
 The gray shading shows $q(\boldsymbol\xi_j)$. The black cross marks the ground-truth vector, the red open circle the EM estimate, and the blue dot the VB mean. Gray levels are scaled separately per panel.
@@ -2370,10 +2366,10 @@ plt.gca().set(xlabel='Gibbs iteration',ylabel='Log joint density (24)')
 plt.legend()
 ```
 
-    <matplotlib.legend.Legend at 0x7fcec91286e0>
+    <matplotlib.legend.Legend at 0x1a1b8319e80>
 
     
-![png](README_files/README_83_1.png)
+![png](README_files/README_82_1.png)
     
 
 #### Questions to consider
@@ -2389,7 +2385,7 @@ plot_competence(a_vb,b_vb,theta_mean_vb,theta_em,theta_true,theta_gs,'150 items:
 ```
 
     
-![png](README_files/README_85_0.png)
+![png](README_files/README_84_0.png)
     
 
 The blue curve shows the variational Beta density $q(\theta_j)$
@@ -2401,7 +2397,7 @@ plot_guessing(g_vb,xi_mean_vb,xi_em,xi_true,xi_gs,'150 items: guessing uncertain
 ```
 
     
-![png](README_files/README_87_0.png)
+![png](README_files/README_86_0.png)
     
 
 The gray shading shows the variational Dirichlet density
@@ -2456,9 +2452,9 @@ grid=np.linspace(.001,.999,350)
 ```
 
     Items | Majority | EM | VB | Gibbs | last EM increment | last VB increment
-    40 [0.825 0.9   0.9   0.925] 1.2e-09 0
-    150 [0.907 0.953 0.953 0.947] 5.72e-06 -4.55e-13
-    600 [0.9   0.952 0.95  0.95 ] -9.09e-13 -4.55e-13
+    40 [0.9  0.95 0.95 0.95] 7.51e-10 5.68e-14
+    150 [0.88  0.953 0.947 0.947] 1.09e-05 2.27e-13
+    600 [0.863 0.947 0.95  0.95 ] 2.61e-05 0
 
 Compare the four accuracies at each dataset size.
 
@@ -2477,7 +2473,7 @@ axes[0,0].legend(fontsize=8); plt.tight_layout()
 ```
 
     
-![png](README_files/README_93_0.png)
+![png](README_files/README_92_0.png)
     
 
 Each row follows one annotator across sizes. Compare the VB density, Gibbs histogram, EM estimate, and ground-truth $\theta_j$.
@@ -2500,7 +2496,7 @@ axes[0,0].legend(fontsize=8); plt.tight_layout()
 ```
 
     
-![png](README_files/README_95_0.png)
+![png](README_files/README_94_0.png)
     
 
 Each row describes one annotator's $\boldsymbol\xi_j$. Compare the location and concentration of the VB density and Gibbs cloud.
@@ -2521,7 +2517,7 @@ axes[0].legend(fontsize=8); plt.tight_layout()
 ```
 
     
-![png](README_files/README_97_0.png)
+![png](README_files/README_96_0.png)
     
 
 These panels describe $\boldsymbol\pi$. Compare the distributions over class proportions with the EM estimate and ground-truth vector.
