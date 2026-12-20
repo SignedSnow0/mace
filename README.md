@@ -336,11 +336,11 @@ print(A[:5])
 ```
 
     First five rows of A (items), with one column per annotator:
-    [[ 1  0 -1  2 -1  0 -1 -1]
-     [-1 -1  1  1  1 -1  2 -1]
-     [ 0  0  0  0 -1 -1 -1 -1]
-     [ 1 -1 -1  0 -1  1  0 -1]
-     [ 1  1 -1 -1  0 -1 -1  0]]
+    [[ 0 -1 -1 -1  0  0  1 -1]
+     [ 0 -1 -1 -1  0 -1  1  0]
+     [ 1 -1  1  1 -1  0 -1 -1]
+     [-1 -1  0 -1  0 -1  1  1]
+     [ 1 -1  1  1 -1 -1  1 -1]]
 
     
 ![png](README_files/README_18_1.png)
@@ -367,7 +367,7 @@ mv_prediction, votes = majority_vote(A, K)
 print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.88
+    Majority-vote accuracy: 0.8666666666666667
 
 #### Questions to consider
 
@@ -470,66 +470,76 @@ so that implementation does not depend on completing the derivations.
 
 **(a) True class posterior (11)**
 
-We start with the model's factorization:
+We start from the joint factorization (6) and group the factors by item $i$ using $\mathcal{J}_i = \{j : (i,j)\in\Omega\}$:
 
 $$
-p(A,T,H)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})
+p(A,T,H)
+=\prod_{i=1}^{I}p(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}\mid T_i,H_{ij})
+=\prod_{i=1}^{I}\left[p(T_i)\prod_{j\in\mathcal{J}_i}p(H_{ij})p(A_{ij}\mid T_i,H_{ij})\right]
+=\prod_{i=1}^{I}p(\boldsymbol A_i,T_i,\boldsymbol H_i),
 $$
 
-we get $P(A,T)$ by marginalization
+where $\boldsymbol H_i=(H_{ij})_{j\in\mathcal{J}_i}$. Because the joint distribution factorizes over items, item $i$ is independent of all other items, so $p(T_i=t\mid A)=p(T_i=t\mid\boldsymbol A_i)$ and we can focus on a single item $i$ with $T_i=t$:
 
 $$
-p(A,T)=\sum_{H}\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}\sum_Hp(H_{ij})p(A_{ij}|T_i,H_{ij})
+p(\boldsymbol A_i,T_i=t,\boldsymbol H_i)
+=p(T_i=t)\prod_{j\in\mathcal{J}_i}p(H_{ij})p(A_{ij}\mid T_i=t,H_{ij}).
 $$
 
-now we expand the summation over the values of $H$
+Marginalizing out $\boldsymbol H_i$ gives
 
 $$
-p(A,T)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}\left[p(H_{ij}=1)p(A_{ij}|T_i,H_{ij}=1)+p(H_{ij}=0)p(A_{ij}|T_i,H_{ij}=0)\right]
+\begin{aligned}
+p(\boldsymbol A_i,T_i=t)
+&=\sum_{\boldsymbol H_i}p(T_i=t)\prod_{j\in\mathcal{J}_i}p(H_{ij})p(A_{ij}\mid T_i=t,H_{ij})\\
+&=p(T_i=t)\prod_{j\in\mathcal{J}_i}\sum_{h=0}^{1}p(H_{ij}=h)\,p(A_{ij}\mid T_i=t,H_{ij}=h)\\
+&=p(T_i=t)\prod_{j\in\mathcal{J}_i}\Big[p(H_{ij}=1)\,p(A_{ij}\mid T_i=t,H_{ij}=1)+p(H_{ij}=0)\,p(A_{ij}\mid T_i=t,H_{ij}=0)\Big].
+\end{aligned}
 $$
 
-now we substitute the probabilities using (1), (3) and (4)
+Applying Bayes' rule and marginalizing $T_i\in\{0,\ldots,K-1\}$ in the denominator gives
 
 $$
-p(A,T)=\prod_{i=1}^I\pi_{T_i}\prod_{(i,j)\in\Omega}\left[\delta_{\theta_jA_{ij},T_i}+(1-\theta_j)\xi_{j,A_{ij}}\right]
+\begin{aligned}
+p(T_i=t\mid\boldsymbol A_i)
+&=\frac{p(\boldsymbol A_i,T_i=t)}{\sum_{t'=0}^{K-1}p(\boldsymbol A_i,T_i=t')}\\
+&=\frac{p(T_i=t)\prod_{j\in\mathcal{J}_i}\big[p(H_{ij}=1)\,p(A_{ij}\mid T_i=t,H_{ij}=1)+p(H_{ij}=0)\,p(A_{ij}\mid T_i=t,H_{ij}=0)\big]}{\sum_{t'=0}^{K-1}p(T_i=t')\prod_{j\in\mathcal{J}_i}\big[p(H_{ij}=1)\,p(A_{ij}\mid T_i=t',H_{ij}=1)+p(H_{ij}=0)\,p(A_{ij}\mid T_i=t',H_{ij}=0)\big]}.
+\end{aligned}
 $$
 
-now we collect $i$ in the left product (remembering to $\mathcal{J}$ to filter valid inputs)
+Finally, substituting the model probabilities (1)–(4) yields (11):
 
 $$
-p(A,T)=\prod_{i=1}^I\pi_{T_i}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}T_i}+(1-\theta_j)\xi_{j,A_{ij}}]
-$$
-
-by Bayes' rule:
-
-$$
-p(T|A)=\frac{\prod_{i=1}^I\pi_{T_i}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}T_i}+(1-\theta_j)\xi_{j,A_{ij}}]}{\sum_{k=0}^{K}\prod_{i=1}^I\pi_{k}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}k}+(1-\theta_j)\xi_{j,A_{ij}}]}
-$$
-
-lastly, by selecting a single $T_i=t$:
-
-$$
-p(T_i=t|A)=\frac{\pi_{t}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}t}+(1-\theta_j)\xi_{j,A_{ij}}]}{\sum_{k=0}^{K}\pi_{k}\prod_{j\in\mathcal{J}_i}[\theta_j\delta_{A_{ij}k}+(1-\theta_j)\xi_{j,A_{ij}}]}
+p(T_i=t\mid\boldsymbol A_i)
+=\frac{\pi_t\prod_{j\in\mathcal{J}_i}\left[\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}\right]}{\sum_{t'=0}^{K-1}\pi_{t'}\prod_{j\in\mathcal{J}_i}\left[\theta_j\delta_{A_{ij},t'}+(1-\theta_j)\xi_{j,A_{ij}}\right]}.
 $$
 
 **(b) Genuine-assessment probability (12)**
 
-We start again with the factorization:
+Starting again from (6) and applying Bayes' rule, the factors $\prod_{i=1}^{I}p(T_i)$ do not depend on $H$ and cancel between numerator and denominator:
 
 $$
-p(A,T,H)=\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})
+\begin{aligned}
+p(H\mid T,A)
+&=\frac{p(A,T,H)}{\sum_H p(A,T,H)}
+=\frac{\prod_{i=1}^{I}p(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}\mid T_i,H_{ij})}{\prod_{i=1}^{I}p(T_i)\sum_H\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}\mid T_i,H_{ij})}\\
+&=\frac{\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}\mid T_i,H_{ij})}{\prod_{(i,j)\in\Omega}\sum_{h=0}^{1}p(H_{ij}=h)\,p(A_{ij}\mid T_i,H_{ij}=h)}
+=\prod_{(i,j)\in\Omega}\frac{p(H_{ij})p(A_{ij}\mid T_i,H_{ij})}{\sum_{h=0}^{1}p(H_{ij}=h)\,p(A_{ij}\mid T_i,H_{ij}=h)}.
+\end{aligned}
 $$
 
-by Bayes' rule:
+Thus the assessment indicators $H_{ij}$ are conditionally independent given $(T,A)$, and for a specific pair $(i,j)\in\Omega$ with $T_i=t$ and $H_{ij}=1$:
 
 $$
-p(H|T,A)=\frac{\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})}{\sum_H\prod_{i=1}^Ip(T_i)\prod_{(i,j)\in\Omega}p(H_{ij})p(A_{ij}|T_i,H_{ij})}
+p(H_{ij}=1\mid T_i=t,A_{ij})
+=\frac{p(H_{ij}=1)\,p(A_{ij}\mid T_i=t,H_{ij}=1)}{p(H_{ij}=1)\,p(A_{ij}\mid T_i=t,H_{ij}=1)+p(H_{ij}=0)\,p(A_{ij}\mid T_i=t,H_{ij}=0)}.
 $$
 
-by substituting the PDFs and selecting specific indices we get:
+Substituting the model probabilities (2)–(4) gives (12):
 
 $$
-p(H_{ij}=1|T_i=t,A_{ij})=\frac{\theta_j\delta_{A_{ij},t}}{\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}}
+p(H_{ij}=1\mid T_i=t,A_{ij})
+=\frac{\theta_j\delta_{A_{ij},t}}{\theta_j\delta_{A_{ij},t}+(1-\theta_j)\xi_{j,A_{ij}}}.
 $$
 
 #### Questions to consider
@@ -675,70 +685,73 @@ this maximization. Write your derivations in the fields below.
 
 **(a) $\boldsymbol\pi$**
 
-We start by adding the constraint to $Q$ to create the lagrangian
+We introduce a Lagrange multiplier $\lambda$ for the constraint $\sum_t\pi_t=1$ to form the Lagrangian:
 
 $$
-\mathcal{L}(\eta,\lambda)=\sum_tR_t\ln\pi_t+\sum_j\left[C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)+\sum_aG_{ja}\ln\xi_{ja}\right]-\lambda\left(\sum_a\xi_{ja}-1\right)
+\mathcal{L}(\eta,\lambda)=\sum_tR_t\ln\pi_t+\sum_j\left[C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)+\sum_aG_{ja}\ln\xi_{ja}\right]-\lambda\left(\sum_t\pi_t-1\right).
 $$
 
-because we want to find the maximum we set the derivative to zero
+Setting the derivative with respect to $\pi_t$ to zero gives
 
 $$
-\frac{\partial\mathcal{L}}{\partial\pi_t}=\frac{R_t}{\pi_t}-\lambda=0\implies\pi_t=\frac{R_t}{\lambda}
+\frac{\partial\mathcal{L}}{\partial\pi_t}=\frac{R_t}{\pi_t}-\lambda=0\implies\pi_t=\frac{R_t}{\lambda}.
 $$
 
-now we substitute $\lambda$ in the constraint formula to get its value
+Substituting into the normalization constraint $\sum_t\pi_t=1$:
 
 $$
-\sum_t\frac{R_t}{\lambda}=1\implies\lambda=\sum_tR_t
+\sum_t\frac{R_t}{\lambda}=1\implies\lambda=\sum_t R_t.
 $$
 
-from (18) we get
+Using (18) and the fact that $q(T_i)$ sums to $1$ over $t$:
 
 $$
-\lambda=\sum_t\sum_{i=1}^Iq(T_i=t)=\sum_{i=1}^I1=I
+\lambda=\sum_{t=0}^{K-1}\sum_{i=1}^{I}q(T_i=t)=\sum_{i=1}^{I}\sum_{t=0}^{K-1}q(T_i=t)=\sum_{i=1}^{I}1=I.
 $$
 
-substituing in the previous equation we get
+Substituting back gives
 
 $$
-\pi_t=\frac{R_t}{I}
+\pi_t^{\mathrm{new}}=\frac{R_t}{I}.
 $$
 
 **(b) $\theta_j$**
 
-Because we want to find the maximum we set the derivative to zero
+Setting the derivative of $Q$ with respect to $\theta_j$ to zero:
 
 $$
-\frac{\partial Q}{\partial\theta_j}=\frac{C_j}{\theta_j}-\frac{I_j-C_j}{1-\theta_j}=0\implies\theta_j=\frac{C_j}{I_j}
+\frac{\partial Q}{\partial\theta_j}=\frac{C_j}{\theta_j}-\frac{I_j-C_j}{1-\theta_j}=0
+\implies C_j(1-\theta_j)=(I_j-C_j)\theta_j
+\implies C_j=I_j\theta_j
+\implies \theta_j^{\mathrm{new}}=\frac{C_j}{I_j}.
 $$
 
-since $C_j=\sum_{i\in\mathcal{I}_j}q(H_{ij}=1)$ and $|\mathcal{I}_j|\le |I_j|$ and they are valid PDFs, we know that $0\le \frac{C_j}{I_j}\le 1$
+Since $0\le q(H_{ij}=1)\le 1$ for every $i\in\mathcal{I}_j$ and $|\mathcal{I}_j|=I_j$, we have $0\le C_j=\sum_{i\in\mathcal{I}_j}q(H_{ij}=1)\le I_j$, so $0\le\theta_j^{\mathrm{new}}\le 1$
 
 **(c) $\boldsymbol\xi_j$**
 
-We start by adding the constraint to $Q$ to create the lagrangian (for each $j$)
+We introduce a Lagrange multiplier $\lambda_j$ for each annotator's constraint $\sum_a\xi_{ja}=1$:
 
 $$
-\mathcal{L}(\eta,\lambda)=\sum_tR_t\ln\pi_t+\sum_j\left[C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)+\sum_aG_{ja}\ln\xi_{ja}\right]-\sum_j\lambda_j\left(\sum_a\xi_{ja}-1\right)
+\mathcal{L}(\eta,\boldsymbol\lambda)=\sum_tR_t\ln\pi_t+\sum_j\left[C_j\ln\theta_j+(I_j-C_j)\ln(1-\theta_j)+\sum_aG_{ja}\ln\xi_{ja}\right]-\sum_j\lambda_j\left(\sum_a\xi_{ja}-1\right).
 $$
 
-because we want to find the maximum we set the derivative to zero
+Setting the derivative with respect to $\xi_{ja}$ to zero gives
 
 $$
-\frac{\partial\mathcal{L}}{\partial\xi_{ja}}=\frac{G_{ja}}{\xi_{ja}}-\lambda_j=0\implies\xi_{ja}=\frac{G_{ja}}{\lambda_j}
+\frac{\partial\mathcal{L}}{\partial\xi_{ja}}=\frac{G_{ja}}{\xi_{ja}}-\lambda_j=0\implies\xi_{ja}=\frac{G_{ja}}{\lambda_j}.
 $$
 
-now we substitute $\lambda_j$ in the constraint formula to get its value
+Substituting into the constraint $\sum_b\xi_{jb}=1$:
 
 $$
-\sum_b\frac{G_{jb}}{\lambda_j}=1\implies\lambda_j=\sum_bG_{jb}
+\sum_b\frac{G_{jb}}{\lambda_j}=1\implies\lambda_j=\sum_b G_{jb}.
 $$
 
-so the result is
+Therefore, for $\sum_b G_{jb}>0$,
 
 $$
-\xi_{ja}=\frac{G_{ja}}{\sum_b G_{jb}}
+\xi_{ja}^{\mathrm{new}}=\frac{G_{ja}}{\sum_b G_{jb}}.
 $$
 
 #### Questions to consider
@@ -878,7 +891,7 @@ def e_step(A, pi, theta, xi):
                 p_honest = theta[j] if A[i, j] == t else 0.0  # (12): \theta_j\delta_{A_{ij},t}
                 p_guess = (1 - theta[j]) * xi[j, A[i, j]]  # (12): denominator term
                 p_assessment = (p_honest / (p_honest + p_guess)) if (p_honest + p_guess) > 0 else 0.0  # (12)
-                h_p += label_posterior[i, A[i, j]] * p_assessment  # (15); only t = A_{ij} contributes
+                h_p += label_posterior[i, t] * p_assessment  # (15)
             assessment_probability[i, j] = h_p  # (15)
 
     return label_posterior, assessment_probability, log_likelihood
@@ -1057,7 +1070,7 @@ print('Majority-vote accuracy:', np.mean(mv_prediction == T_true))
 print('EM label accuracy:', np.mean(em_prediction == T_true))
 ```
 
-    Majority-vote accuracy: 0.88
+    Majority-vote accuracy: 0.8666666666666667
     EM label accuracy: 0.9533333333333334
 
 #### Questions to consider
@@ -1736,7 +1749,22 @@ def dirichlet_kl(alpha,beta):
 ```python
 def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
            lam0, a0, b0, g0, niters=150):
-    """Fit the variational factors (30)."""
+    """Fit the variational factors (30).
+    Inputs
+        A (I,J): observed class IDs with -1 for missing annotations.
+        lam_initial (K,): initial Dirichlet parameters for class proportions.
+        a_initial, b_initial (J,) each: initial Beta parameters for competences.
+        g_initial (J,K): initial Dirichlet parameters for each guessing distribution.
+        lam0 (K,): prior parameters for pi.
+        a0, b0 (scalars): shared Beta prior parameters for competence.
+        g0 (K,): shared Dirichlet prior parameters for guessing.
+        niters: number of parameter updates.
+    Return (lam, a, b, g, label_posterior, elbo_trace)
+        lam (K,): q(pi) has Dirichlet parameter vector lam.
+        a, b (J,) each: q(theta_j) is Beta(a[j], b[j]).
+        g (J,K): q(xi_j) has Dirichlet parameter vector g[j].
+        label_posterior (I,K): entry [i,t] is q(T_i=t) in (32).
+        elbo_trace (1D): successive ELBO values from (35)."""
     I, J = A.shape
     K = lam_initial.shape[0]
     observed = (A != -1)
@@ -1745,10 +1773,10 @@ def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
     a = a_initial.copy().astype(float)
     b = b_initial.copy().astype(float)
     g = g_initial.copy().astype(float)
-    elbo_trace = np.zeros(niters, dtype=float)
+    elbo_trace = np.zeros(niters + 1, dtype=float)
     prior_beta = np.array([a0, b0], dtype=float)
 
-    for it in range(niters):
+    for it in range(niters + 1):
         l_pi = digamma(lam) - digamma(np.sum(lam))  # (31)
         l_theta = digamma(a) - digamma(a + b)  # (31)
         l_1_minus_theta = digamma(b) - digamma(a + b)  # (31)
@@ -1769,7 +1797,7 @@ def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
                     denom = honest_term + guess_term
 
                     prod_term *= denom
-                    q_honest_given_t[i, j, t] = honest_term / denom  # (33)
+                    q_honest_given_t[i, j, t] = (honest_term / denom) if denom > 0 else 0.0  # (33)
 
                 rho[i, t] = np.exp(l_pi[t]) * prod_term  # (32)
 
@@ -1790,40 +1818,21 @@ def fit_vb(A, lam_initial, a_initial, b_initial, g_initial,
 
         elbo_trace[it] = np.sum(np.log(np.sum(rho, axis=1))) - dkl_pi - dkl_theta - dkl_xi  # (35)
 
-        R = np.sum(q_t, axis=0)  # (36)
-        C = np.sum(q_honest, axis=0)  # (36)
+        if it < niters:
+            R = np.sum(q_t, axis=0)  # (36)
+            C = np.sum(q_honest, axis=0)  # (36)
 
-        G = np.zeros((J, K), dtype=float)  # (36)
-        for j in range(J):
-            for k in range(K):
-                G[j, k] = np.sum((1.0 - q_honest[:, j]) * (A[:, j] == k))  # (36)
-
-        lam = lam0 + R  # (37)
-        a = a0 + C  # (37)
-        b = b0 + np.sum(G, axis=1)  # (37), using (19)
-        g = g0 + G  # (37)
-
-    # Recompute (31) and (32) at the final variational parameters.
-    l_pi = digamma(lam) - digamma(np.sum(lam))
-    l_theta = digamma(a) - digamma(a + b)
-    l_1_minus_theta = digamma(b) - digamma(a + b)
-    l_xi = digamma(g) - digamma(np.sum(g, axis=1, keepdims=True))
-
-    rho = np.zeros((I, K), dtype=float)  # (32)
-    for i in range(I):
-        for t in range(K):
-            prod_term = 1.0
+            G = np.zeros((J, K), dtype=float)  # (36)
             for j in range(J):
-                if not observed[i, j]:
-                    continue
-                honest_term = np.exp(l_theta[j]) if A[i, j] == t else 0.0
-                guess_term = np.exp(l_1_minus_theta[j] + l_xi[j, A[i, j]])
-                prod_term *= (honest_term + guess_term)
-            rho[i, t] = np.exp(l_pi[t]) * prod_term
+                for k in range(K):
+                    G[j, k] = np.sum((1.0 - q_honest[:, j]) * (A[:, j] == k))  # (36)
 
-    label_posterior = rho / np.sum(rho, axis=1, keepdims=True)  # (32)
+            lam = lam0 + R  # (37)
+            a = a0 + C  # (37)
+            b = b0 + np.sum(G, axis=1)  # (37), using (19)
+            g = g0 + G  # (37)
 
-    return lam, a, b, g, label_posterior, elbo_trace
+    return lam, a, b, g, q_t, elbo_trace
 ```
 
 ```python
@@ -1876,7 +1885,7 @@ assert vb_prediction.shape == (I,)
 print('VB label accuracy:', np.mean(vb_prediction == T_true))
 ```
 
-    VB label accuracy: 0.9466666666666667
+    VB label accuracy: 0.9533333333333334
 
 #### Questions to consider
 
@@ -2058,112 +2067,91 @@ in the fields below. The final distributions are supplied for implementation.
 
 **(a) $p(\boldsymbol\pi\mid A,T,H)$**
 
-Starting from 57 we have
+Starting from (57) and the Bayesian joint probability (24):
 
 $$
-p(\boldsymbol{\eta}|\mathbf{A},\mathbf{T},\mathbf{H})\propto p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})
+p(\eta\mid A,T,H)\propto p(A,T,H,\eta)
+=p(\boldsymbol\pi)\prod_{j=1}^{J}p(\theta_j)p(\boldsymbol\xi_j)\prod_{i=1}^{I}p(T_i\mid\boldsymbol\pi)\prod_{(i,j)\in\Omega}p(H_{ij}\mid\theta_j)\,p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j).
 $$
 
-from 24:
+Keeping only the factors that depend on $\boldsymbol\pi$ and substituting the Dirichlet prior (23) and Categorical distribution (1):
 
 $$
-p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})=p(\boldsymbol{\pi})\prod_{j=1}^J p(\theta_j)p(\mathbf{\xi}_j)\prod_{i=1}^I p(T_i|\boldsymbol{\pi})\prod_{(i,j)\in\Omega} p(H_{ij}|\theta_j)p(A_{ij}|T_i,H_{ij},\boldsymbol{\xi}_j)
+\begin{aligned}
+p(\boldsymbol\pi\mid A,T,H)
+&\propto p(\boldsymbol\pi)\prod_{i=1}^{I}p(T_i\mid\boldsymbol\pi)\\
+&=\mathrm{Dir}(\boldsymbol\pi;\boldsymbol\lambda_0)\prod_{i=1}^{I}\pi_{T_i}\\
+&\propto \left(\prod_{t=0}^{K-1}\pi_t^{\lambda_{0t}-1}\right)\prod_{i=1}^{I}\prod_{t=0}^{K-1}\pi_t^{\delta_{T_i,t}}\\
+&=\prod_{t=0}^{K-1}\pi_t^{\lambda_{0t}-1+\sum_{i=1}^{I}\delta_{T_i,t}}\\
+&=\prod_{t=0}^{K-1}\pi_t^{\lambda_{0t}+R_t^{\mathrm{samp}}-1},
+\end{aligned}
 $$
 
-since we only want dependency w.r.t $\boldsymbol{\pi}$ we take only the relevant terms:
+using $R_t^{\mathrm{samp}}=\sum_{i=1}^{I}\delta_{T_i,t}$ from (56). Recognizing the Dirichlet kernel gives
 
 $$
-p(\boldsymbol{\pi}|\mathbf{A},\mathbf{T},\mathbf{H})=p(\boldsymbol{\pi})\prod_{i=1}^I p(T_i|\boldsymbol{\pi})
-$$
-
-by substituting the equation with the relevant PDFs we get
-
-$$
-p(\boldsymbol{\pi})\prod_{i=1}^I p(T_i|\boldsymbol{\pi})=\text{Dir}(\boldsymbol{\pi};\boldsymbol{\lambda}_0)\prod_{i=1}^I p(T_i|\boldsymbol{\pi})=\frac{\Gamma\left(\sum_t\lambda_{0t}\right)}{\prod_t\Gamma(\lambda_{0t})}\prod_t\pi_t^{\lambda_{0t}-1}\prod_{i=1}^I\prod_t\pi_t^{\delta_{T_i,t}}=\frac{\Gamma\left(\sum_t\lambda_{0t}\right)}{\prod_t\Gamma(\lambda_{0t})}\prod_t\pi_t^{\lambda_{0t}-1+\sum_i\delta_{T_i,t}}=
-$$
-
-$$
-\frac{\Gamma\left(\sum_t\lambda_{0t}+R_t^{\text{samp}}\right)}{\prod_t\Gamma(\lambda_{0t}+R_t^{\text{samp}})}\prod_t\pi_t^{\lambda_{0t}-1+R_t^{\text{samp}}}=\text{Dir}(\boldsymbol{\pi};\boldsymbol{\lambda}_0+\mathbf{R}^{\text{samp}})
+p(\boldsymbol\pi\mid A,T,H)=\mathrm{Dir}\!\left(\boldsymbol\pi;\boldsymbol\lambda_0+\boldsymbol R^{\mathrm{samp}}\right).
 $$
 
 **(b) $p(\theta_j\mid A,T,H)$**
 
-Starting from 57 we have
+From (57) and (24), keeping only the factors that depend on $\theta_j$ (observing that $(i,j)\in\Omega$ for fixed $j$ corresponds to $i\in\mathcal{I}_j$) and substituting the Beta prior (23) and Bernoulli distribution (2):
 
 $$
-p(\boldsymbol{\eta}|\mathbf{A},\mathbf{T},\mathbf{H})\propto p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})
+\begin{aligned}
+p(\theta_j\mid A,T,H)
+&\propto p(\theta_j)\prod_{i\in\mathcal{I}_j}p(H_{ij}\mid\theta_j)\\
+&=\mathrm{Beta}(\theta_j;a_0,b_0)\prod_{i\in\mathcal{I}_j}\mathrm{Bernoulli}(H_{ij};\theta_j)\\
+&\propto \theta_j^{a_0-1}(1-\theta_j)^{b_0-1}\prod_{i\in\mathcal{I}_j}\theta_j^{H_{ij}}(1-\theta_j)^{1-H_{ij}}\\
+&=\theta_j^{a_0-1+\sum_{i\in\mathcal{I}_j}H_{ij}}(1-\theta_j)^{b_0-1+\sum_{i\in\mathcal{I}_j}(1-H_{ij})}\\
+&=\theta_j^{a_0+C_j^{\mathrm{samp}}-1}(1-\theta_j)^{b_0+I_j-C_j^{\mathrm{samp}}-1},
+\end{aligned}
 $$
 
-from 24:
+using $C_j^{\mathrm{samp}}=\sum_{i\in\mathcal{I}_j}H_{ij}$ from (56) and $\sum_{i\in\mathcal{I}_j}(1-H_{ij})=I_j-C_j^{\mathrm{samp}}$. Recognizing the Beta kernel gives
 
 $$
-p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})=p(\boldsymbol{\pi})\prod_{j=1}^J p(\theta_j)p(\boldsymbol{\xi}_j)\prod_{i=1}^I p(T_i|\boldsymbol{\pi})\prod_{(i,j)\in\Omega} p(H_{ij}|\theta_j)p(A_{ij}|T_i,H_{ij},\boldsymbol{\xi}_j)
-$$
-
-since we only want dependency w.r.t $\boldsymbol{\theta_j}$ we take only the relevant terms:
-
-$$
-p(\boldsymbol{\theta_j}|\mathbf{A},\mathbf{T},\mathbf{H})=p(\theta_j)\prod_{i\in\mathcal{I}_j}p(H_{ij}|\theta_j)
-$$
-
-by substituting the equation with the relevant PDFs we get
-
-$$
-p(\theta_j)\prod_{i=1}^Ip(H_{ij}|\theta_j)=\text{Beta}(\theta_j;a_0,b_0)\prod_{i\in\mathcal{I}_j}\text{Bernoulli}(H_{ij};\theta_j)
-$$
-
-$$
-=\frac{\Gamma(a_0+b_0)}{\Gamma(a_0)\Gamma(b_0)}\theta_j^{a_0-1}(1-\theta_j)^{b_0-1}\prod_{i\in\mathcal{I}_j}\theta_j^{H_{ij}}(1-\theta_j)^{1-H_{ij}}
-$$
-
-$$
-=\frac{\Gamma(a_0+b_0)}{\Gamma(a_0)\Gamma(b_0)}\theta_j^{a_0-1}(1-\theta_j)^{b_0-1}\prod_{i\in\mathcal{I}_j}\theta_j^{H_{ij}}(1-\theta_j)^{1-H_{ij}}\propto\theta_j^{a_0-1+\sum H_{ij}}(1-\theta_j)^{b_0-1+\sum(1-H_{ij}}
-$$
-
-$$
-=\frac{\Gamma(a_0+b_0+\mathbf{I}_j)}{\Gamma(a_0+C_j^{\text{gamma}})\Gamma(b_0+I_j-C_j^{\text{samp}})}\theta_j^{a_0-1+\sum H_{ij}}\theta_j^{a_0+C_j^{\text{samp}-1}}(1-\theta_j)^{b_0+I_j-C_j^{\text{samp}}-1}
-$$
-
-$$
-=\text{Beta}(\theta_j;a_0+C_j^{\text{samp}},b_0+I_j-C_j^{\text{samp}})
+p(\theta_j\mid A,T,H)=\mathrm{Beta}\!\left(\theta_j;a_0+C_j^{\mathrm{samp}},\,b_0+I_j-C_j^{\mathrm{samp}}\right).
 $$
 
 **(c) $p(\boldsymbol\xi_j\mid A,T,H)$ and factorization**
 
-Starting from 57 we have
+First, regrouping the joint probability (24) by parameter block shows how the conditional posterior factorizes:
 
 $$
-p(\boldsymbol{\eta}|\mathbf{A},\mathbf{T},\mathbf{H})\propto p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})
+\begin{aligned}
+p(\eta\mid A,T,H)
+&\propto p(A,T,H,\eta)\\
+&=\underbrace{\left[p(\boldsymbol\pi)\prod_{i=1}^{I}p(T_i\mid\boldsymbol\pi)\right]}_{\text{depends only on }\boldsymbol\pi}
+\prod_{j=1}^{J}
+\underbrace{\left[p(\theta_j)\prod_{i\in\mathcal{I}_j}p(H_{ij}\mid\theta_j)\right]}_{\text{depends only on }\theta_j}
+\underbrace{\left[p(\boldsymbol\xi_j)\prod_{i\in\mathcal{I}_j}p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j)\right]}_{\text{depends only on }\boldsymbol\xi_j}.
+\end{aligned}
 $$
 
-from 24:
+Because this product separates into factors over disjoint parameter blocks ($\boldsymbol\pi$, each $\theta_j$, and each $\boldsymbol\xi_j$), the parameters are conditionally independent given $(A,T,H)$, and normalizing each factor separately gives the conditional factorization:
 
 $$
-p(\mathbf{A},\mathbf{T},\mathbf{H},\boldsymbol{\eta})=p(\boldsymbol{\pi})\prod_{j=1}^J p(\theta_j)p(\mathbf{\xi}_j)\prod_{i=1}^I p(T_i|\boldsymbol{\pi})\prod_{(i,j)\in\Omega} p(H_{ij}|\theta_j)p(A_{ij}|T_i,H_{ij},\boldsymbol{\xi}_j)
+p(\eta\mid A,T,H)=p(\boldsymbol\pi\mid A,T,H)\prod_{j=1}^{J}p(\theta_j\mid A,T,H)\,p(\boldsymbol\xi_j\mid A,T,H).
 $$
 
-since we only want dependency w.r.t $\boldsymbol{\xi}_j$ we take only the relevant terms:
+Now, for the $\boldsymbol\xi_j$ factor, from (3)–(4) we have $p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j)=\delta_{A_{ij},T_i}^{H_{ij}}\,\xi_{j,A_{ij}}^{1-H_{ij}}$. Since $\delta_{A_{ij},T_i}^{H_{ij}}$ does not depend on $\boldsymbol\xi_j$, it is absorbed into the proportionality constant. Substituting the Dirichlet prior (23):
 
 $$
-p(\boldsymbol{\xi}_j|\mathbf{A},\mathbf{T},\mathbf{H})=p(\boldsymbol{\xi}_j)\prod_{i\in\mathcal{I}_j}p(A_{ij}|T_iH_{ij}\boldsymbol{\xi}_j)
+\begin{aligned}
+p(\boldsymbol\xi_j\mid A,T,H)
+&\propto p(\boldsymbol\xi_j)\prod_{i\in\mathcal{I}_j}p(A_{ij}\mid T_i,H_{ij},\boldsymbol\xi_j)\\
+&\propto \left(\prod_{a=0}^{K-1}\xi_{ja}^{g_{0a}-1}\right)\prod_{i\in\mathcal{I}_j}\xi_{j,A_{ij}}^{1-H_{ij}}\\
+&=\left(\prod_{a=0}^{K-1}\xi_{ja}^{g_{0a}-1}\right)\prod_{i\in\mathcal{I}_j}\prod_{a=0}^{K-1}\xi_{ja}^{\delta_{A_{ij},a}(1-H_{ij})}\\
+&=\left(\prod_{a=0}^{K-1}\xi_{ja}^{g_{0a}-1}\right)\prod_{a=0}^{K-1}\xi_{ja}^{\sum_{i\in\mathcal{I}_j}\delta_{A_{ij},a}(1-H_{ij})}\\
+&=\prod_{a=0}^{K-1}\xi_{ja}^{g_{0a}+G_{ja}^{\mathrm{samp}}-1},
+\end{aligned}
 $$
 
-by substituting the equation with the relevant PDFs we get
+using $G_{ja}^{\mathrm{samp}}=\sum_{i\in\mathcal{I}_j}\delta_{A_{ij},a}(1-H_{ij})$ from (56). Recognizing the Dirichlet kernel gives
 
 $$
-p(\boldsymbol{\xi}_j)\prod_{i\in\mathcal{I}_j}p(A_{ij}|T_iH_{ij}\boldsymbol{\xi}_j)=\text{Dir}(\boldsymbol{\xi}_j;\mathbf{g}_0)\prod_{i\in\mathcal{I}_j}p(A_{ij}|T_iH_{ij}\boldsymbol{\xi}_j)
-$$
-
-$$
-=\frac{\Gamma(\sum g_{0a})}{\prod\Gamma(g_{0a})}\prod\xi_{ja}^{g_{0a}-1}\prod_{i\in\mathcal{I}_j}\xi_{j,A_{ij}}^{1-H_{ij}}=\frac{\Gamma(\sum g_{0a})}{\prod\Gamma(g_{0a})}\prod\xi_{ja}^{g_{0a}-1}\prod_{i\in\mathcal{I}_j}\prod_{a=0}^{K-1}\xi_{ja}^{\delta_{A_{ij},a}(1-H_{ij})}
-$$
-
-$$
-=\frac{\Gamma(\sum g_{0a})}{\prod\Gamma(g_{0a})}\prod\xi_{ja}^{g_{0a}-1}\prod_{a=0}^{K-1}\xi_{ja}^{\sum\delta_{A_{ij},a}(1-H_{ij})}=\frac{\Gamma(\sum g_{0a})}{\prod\Gamma(g_{0a})}\prod\xi_{ja}^{g_{0a}-1}\prod_{a=0}^{K-1}\xi_{ja}^{G_{ja}^{\text{samp}}}
-$$
-
-$$
-=\frac{\Gamma(\sum g_{0a}+G_{ja}^{\text{samp}})}{\prod\Gamma(g_{0a}+G_{ja}^{\text{samp}})}\prod\xi_{ja}^{g_{0a}-1+G_{ja}^{\text{samp}}}=\text{Dir}(\boldsymbol{\xi}_j;\mathbf{g}_0+G_j^{\text{samp}})
+p(\boldsymbol\xi_j\mid A,T,H)=\mathrm{Dir}\!\left(\boldsymbol\xi_j;\boldsymbol g_0+\boldsymbol G_j^{\mathrm{samp}}\right).
 $$
 
 ### Task 9 - Implement Gibbs sampling
@@ -2177,9 +2165,6 @@ Implement `gibbs_sampling` using (55)-(59) and the notebook generator `rng`. At 
 | `log_joint_trace[s]` | Log joint density at iteration $s$, counting from the start of sampling |
 
 ```python
-import numpy as np
-from scipy.stats import beta as beta_dist, dirichlet
-
 def sample_classes(A, theta, xi, pi):
     """Draw T from (55); return T and P[i,k] = p(T_i=k | A_i, eta) from (11)."""
     I, J = A.shape
@@ -2266,9 +2251,9 @@ def gibbs_sampling(A, pi_initial, theta_initial, xi_initial, lam0, a0, b0, g0,
     K = len(lam0)
     I_j = (A >= 0).sum(axis=0)  # (58): observed count I_j
 
-    pi = pi_initial.copy()
-    theta = theta_initial.copy()
-    xi = xi_initial.copy()
+    pi = np.array(pi_initial, dtype=float, copy=True)
+    theta = np.array(theta_initial, dtype=float, copy=True)
+    xi = np.array(xi_initial, dtype=float, copy=True)
 
     t, _ = sample_classes(A, theta, xi, pi)  # (55): draw T
     h = sample_assessments(A, t, theta, xi)  # (55): draw H | T
@@ -2351,7 +2336,7 @@ assert gibbs_prediction.shape == (I,)
 print('Gibbs label accuracy:', np.mean(gibbs_prediction == T_true))
 ```
 
-    Gibbs label accuracy: 0.9466666666666667
+    Gibbs label accuracy: 0.9533333333333334
 
 #### Questions to consider
 
@@ -2366,7 +2351,7 @@ plt.gca().set(xlabel='Gibbs iteration',ylabel='Log joint density (24)')
 plt.legend()
 ```
 
-    <matplotlib.legend.Legend at 0x1a1b8319e80>
+    <matplotlib.legend.Legend at 0x219af5c7620>
 
     
 ![png](README_files/README_82_1.png)
@@ -2452,9 +2437,9 @@ grid=np.linspace(.001,.999,350)
 ```
 
     Items | Majority | EM | VB | Gibbs | last EM increment | last VB increment
-    40 [0.9  0.95 0.95 0.95] 7.51e-10 5.68e-14
-    150 [0.88  0.953 0.947 0.947] 1.09e-05 2.27e-13
-    600 [0.863 0.947 0.95  0.95 ] 2.61e-05 0
+    40 [0.875 0.95  0.95  0.95 ] 0 0
+    150 [0.867 0.953 0.953 0.953] 1.75e-05 2.27e-13
+    600 [0.883 0.967 0.962 0.963] 2.15e-06 4.55e-13
 
 Compare the four accuracies at each dataset size.
 
